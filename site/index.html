@@ -242,7 +242,7 @@ svg [data-g]{cursor:pointer}
   }
 
   // ---------- geometry: a galaxy in the xz plane; every block is a star cluster on one of three spiral arms ----------
-  const TILT = 0.66, clampP = p => clamp(p, 0.25, 1.45); // the disk is seen from above and never flips over
+  const TILT = 0.66, clampP = p => p; // free turning: from above, edge-on, from below
   const arm = (i, r) => i * TAU / 3 + r * 3.8; // angle of spiral arm i at radius r
   const nodes = skills.map(s => ({...s, hay: (s.name + ' ' + s.description + ' ' + s.repo + ' ' + s.license).toLowerCase(), sub: ''}));
   const byCat = Object.fromEntries(cats.map(c => [c, nodes.filter(n => n.category === c).sort((a, b) => a.repo.localeCompare(b.repo))]));
@@ -410,7 +410,7 @@ svg [data-g]{cursor:pointer}
       return () => locs.forEach(l => gl.disableVertexAttribArray(l));
     };
     gl.disable(gl.BLEND);
-    let done = use(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [sP], fade: [fade], dpr: [gdpr]}, quadBuf, [['q', 2, 0]], 0);
+    let done = use(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [Math.max(0.3, Math.abs(sP))], fade: [fade], dpr: [gdpr]}, quadBuf, [['q', 2, 0]], 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); done();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     done = use(starProg, {res: [W, H], center: [cx, cy], rot: [cY, sY, cP, sP], Rpx: [Rpx], grow: [grow], fade: [fade], dpr: [gdpr]}, starBuf, [['p', 3, 0], ['c', 3, 12], ['m', 3, 24]], 36);
@@ -541,7 +541,7 @@ svg [data-g]{cursor:pointer}
     const dt = Math.min(50, now - last); last = now; k = 1 - Math.exp(-dt / 110); fr = dt / 16.7; // easing depends on time, not on the frame rate
     if (pending && now >= pending.at) { const fn = pending.fn; pending = null; fn(); }
     if (!drag) {
-      if (tYaw !== null) { const d = angDiff(tYaw, yaw); yaw += d * k; pitch += (tPitch - pitch) * k; if (Math.abs(d) < 0.003 && Math.abs(tPitch - pitch) < 0.003) tYaw = null; }
+      if (tYaw !== null) { const d = angDiff(tYaw, yaw); yaw += d * k; const dp = angDiff(tPitch, pitch); pitch += dp * k; if (Math.abs(d) < 0.003 && Math.abs(dp) < 0.003) tYaw = null; }
       else { yaw += vyaw * fr; pitch = clampP(pitch + vpitch * fr); vyaw *= Math.pow(0.96, fr); vpitch *= Math.pow(0.96, fr); if (!cat && sel === null && !pending && !reduce && !fcat.value) yaw += autoDir * dt * 0.00005; } // the sphere idles only on the outer level: an open block stays put
     }
     zoom += (zoomT - zoom) * k;
@@ -656,8 +656,9 @@ svg [data-g]{cursor:pointer}
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
       // the surface under the cursor follows the cursor; the speed of the hand becomes the inertia
       const now = performance.now(), dtm = Math.max(1, now - drag.t); drag.t = now;
-      yaw -= dx * 0.006; pitch = clampP(pitch + dy * 0.006);
-      vyaw = vyaw * 0.5 + (-dx * 0.006 / dtm * 16.7) * 0.5; vpitch = vpitch * 0.5 + (dy * 0.006 / dtm * 16.7) * 0.5;
+      const side = Math.sin(pitch) < 0 ? -1 : 1;
+      yaw -= dx * 0.006 * side; pitch = clampP(pitch + dy * 0.006);
+      vyaw = vyaw * 0.5 + (-dx * 0.006 * side / dtm * 16.7) * 0.5; vpitch = vpitch * 0.5 + (dy * 0.006 / dtm * 16.7) * 0.5;
       tip.style.display = 'none'; return;
     }
     const r = find(...loc(e));

@@ -201,9 +201,9 @@ svg [data-g]{cursor:pointer}
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const PAL = ['#7c56a8', '#715195', '#845db0', '#65458a', '#79579f', '#7853a3', '#714e9a', '#8762b2', '#6a498f', '#7d59a6', '#825dac', '#725098']; // Marsala (#715195) and close shades of it
-  const SEL = '#fac5f3', MATCH = '#c6ff6b', HUB = '#9db8ea'; // blocks: muted blue, part of the sky until hovered
+  const SEL = '#fac5f3', MATCH = '#ff8ff0', HUB = '#b794f0'; // blocks: muted blue, part of the sky until hovered
   const haloSpr = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(95,232,255,.85)'); g.addColorStop(0.45, 'rgba(95,232,255,.25)'); g.addColorStop(1, 'rgba(95,232,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
+    g.addColorStop(0, 'rgba(214,130,255,.9)'); g.addColorStop(0.45, 'rgba(184,90,255,.3)'); g.addColorStop(1, 'rgba(150,60,230,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
   const v3 = {nrm: v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; },
     cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
     dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]};
@@ -498,19 +498,19 @@ svg [data-g]{cursor:pointer}
     ctx.font = 'bold 9px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const order = hubs.slice().sort((a, b) => b.sz - a.sz);
     for (const h of order) {
-      const on = h.gi === sel, hv = h.gi === hoverG, show = on || hv, dep = D / (D + h.sz);
+      const on = h.gi === sel, hv = h.gi === hoverG, show = on || hv || (!cat && fcat.value === h.name), dep = D / (D + h.sz);
       const base = ((cat ? 3.8 : 3.2) + (cat ? 2 : 1.4) * Math.sqrt(h.count / maxC)) * dep; // a small glowing dot at rest
       const r = show ? Math.max(base * 2, 12 * dep) : base; // under the cursor it opens into a pod that holds the number
       h.pr = r; h.hr = Math.max(base + 5, 9); // the cursor must actually be on the dot; the area does not change on hover
       const a = clamp(0.95 - (h.sz + 1) * 0.3, 0.35, 1) * (sel !== null && !on ? 0.55 : 1) * (h.off && !hv ? 0.16 : 1) * fade;
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (show ? 0.95 : 0.22);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = show ? Math.max(0.95, a) : a * 0.22;
       ctx.drawImage(haloSpr, h.sx - r * 2.2, h.sy - r * 2.2, r * 4.4, r * 4.4);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
       if (show) {
-        ctx.fillStyle = on ? 'rgba(42,24,62,.94)' : 'rgba(2,14,20,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = 2;
+        ctx.fillStyle = on ? 'rgba(42,24,62,.94)' : 'rgba(20,10,34,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
         ctx.lineWidth = 1; ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(h.sx, h.sy, r + 3 * dep, 0, TAU); ctx.stroke();
-        ctx.globalAlpha = a; ctx.fillStyle = on ? SEL : '#e4fcff'; ctx.fillText(String(filt ? h.m : h.count), h.sx, h.sy + 0.5);
+        ctx.globalAlpha = a; ctx.fillStyle = on ? SEL : '#f6eaff'; ctx.fillText(String(filt ? h.m : h.count), h.sx, h.sy + 0.5);
       } else {
         ctx.globalAlpha = Math.min(1, a * 0.95); ctx.fillStyle = HUB; ctx.strokeStyle = 'rgba(3,6,16,.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
@@ -518,9 +518,9 @@ svg [data-g]{cursor:pointer}
     }
     for (const h of order) if (h.gi === hoverG || h.gi === sel) {
       const on = h.gi === sel, lx = h.sx, ly = h.sy - h.pr - 18, txt = h.name.toUpperCase(), w = ctx.measureText(txt).width + 20;
-      ctx.globalAlpha = fade; ctx.fillStyle = 'rgba(2,10,14,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = on ? 2 : 1.5;
+      ctx.globalAlpha = fade; ctx.fillStyle = 'rgba(16,8,28,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = on ? 2 : 1.5;
       ctx.fillRect(lx - w / 2, ly - 12, w, 24); ctx.strokeRect(lx - w / 2, ly - 12, w, 24);
-      ctx.fillStyle = on ? SEL : '#e4fcff'; ctx.fillText(txt, lx, ly + 0.5);
+      ctx.fillStyle = on ? SEL : '#f6eaff'; ctx.fillText(txt, lx, ly + 0.5);
       h.lx = lx; h.ly = ly; h.lw = w;
     }
     if (cat) { // the block's own name sits at the core, the origin of the lines

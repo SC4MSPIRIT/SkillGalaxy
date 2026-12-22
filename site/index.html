@@ -201,7 +201,7 @@ svg [data-g]{cursor:pointer}
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const PAL = ['#7c56a8', '#715195', '#845db0', '#65458a', '#79579f', '#7853a3', '#714e9a', '#8762b2', '#6a498f', '#7d59a6', '#825dac', '#725098']; // Marsala (#715195) and close shades of it
-  const SEL = '#fac5f3', MATCH = '#c6ff6b', HUB = '#5fe8ff'; // blocks are cool cyan so they stand out from the hot orange strokes
+  const SEL = '#fac5f3', MATCH = '#c6ff6b', HUB = '#9db8ea'; // blocks: muted blue, part of the sky until hovered
   const haloSpr = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(95,232,255,.85)'); g.addColorStop(0.45, 'rgba(95,232,255,.25)'); g.addColorStop(1, 'rgba(95,232,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
   const v3 = {nrm: v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; },
@@ -256,8 +256,8 @@ svg [data-g]{cursor:pointer}
       g.list.forEach((n, k) => {
         const s0 = seed + gi * 100000 + k * 7, g1 = clamp(gauss(s0), -2.3, 2.3), g2 = clamp(gauss(s0 + 3), -2.3, 2.3);
         const wide = rnd(s0 + 11) < 0.35 ? 2.8 : 1; // a third of the stars stray off the arm, so it has no hard edge
-        const r = Math.max(0.05, rad + g1 * sig * 1.7), a = arm(gi % 3, r) + g2 * sig * 0.9 * wide / Math.max(0.5, r); // stretched along its arm
-        items.push({n, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.125 * (1.5 - Math.min(1.2, r)), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
+        const r = Math.abs(rad + g1 * sig * 1.7) + 0.03, a = arm(gi % 3, r) + g2 * sig * 0.9 * wide / Math.max(0.5, r); // stretched along its arm
+        items.push({n, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.125 * (1.5 - Math.min(1.2, r)) * Math.min(1, 0.3 + r * 3), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
       });
     });
     return {hubs, items};
@@ -271,14 +271,16 @@ svg [data-g]{cursor:pointer}
   })());
 
   // dust: faint stars that draw the arms between the clusters, plus the small companion galaxy at the edge
-  const dust = Array.from({length: 24000}, (_, i) => {
+  const dust = Array.from({length: 15000}, (_, i) => {
     const r = 0.06 + 1.2 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * (i % 3 ? 0.24 : 0.85);
     return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.105 * (1.45 - Math.min(1.2, r)), Math.sin(a) * r];
   }).concat(Array.from({length: 1400}, (_, i) => {
     const k = 0.05 + 0.09 * (i % 3 === 0);
     return [-1.38 + gauss(i * 3 + 40001) * k, gauss(i * 3 + 40002) * 0.03, 0.42 + gauss(i * 3 + 40003) * k];
   }));
-  const bulge = Array.from({length: 3500}, (_, i) => [gauss(i * 3 + 70001) * 0.11, gauss(i * 3 + 70002) * 0.12, gauss(i * 3 + 70003) * 0.11]);
+  let seedB = 7; const u = () => (seedB = (seedB * 48271) % 2147483647) / 2147483647; // the sine hash drew a streak through the core
+  const bell = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(TAU * u());
+  const bulge = Array.from({length: 3500}, () => [bell() * 0.11, bell() * 0.085, bell() * 0.11]);
   // bright foreground stars around the galaxy
   const glints = Array.from({length: 70}, (_, i) => {
     const r = 0.25 + 1.45 * rnd(i + 501), a = TAU * rnd(i + 902);
@@ -295,7 +297,7 @@ svg [data-g]{cursor:pointer}
   cats.forEach(c => fcat.add(new Option(c, c)));
 
   // ---------- state ----------
-  const cv = document.getElementById('c'), ctx = cv.getContext('2d'), tip = document.getElementById('tip'), dpr = Math.min(1.5, devicePixelRatio || 1);
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d'), tip = document.getElementById('tip'), dpr = Math.min(1.5, devicePixelRatio || 1), gdpr = 1; // gdpr: the WebGL layer is all soft light, 1x is enough
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = document.getElementById('stage');
   let W = 800, H = 500, yaw = 0.6, pitch = TILT, vyaw = 0, vpitch = 0, zoom = 1, zoomT = 1, tYaw = null, tPitch = null, fade = 1, autoDir = 1, uz = 1, panX = 0, panY = 0; // uz, pan: the user's own zoom. autoDir: the direction the sphere idles in, taken from the last flick
@@ -381,7 +383,7 @@ svg [data-g]{cursor:pointer}
       const r = 1.3 * Math.sqrt(rnd(i + 95001)), a1 = arm(i % 3, r) + gauss(i * 3 + 95002) * 0.7;
       add(Math.cos(a1) * r, gauss(i * 3 + 95003) * 0.09, Math.sin(a1) * r, veil[r < 0.6 ? i % 2 : 2 + i % 2], 95 + 90 * rnd(i + 96001), 0.085, 3);
     }
-    for (const [x, y, z, k] of glints) for (const [size, alpha, c, kind] of [[20, 0.35, glint, 3], [7, 0.55, glint, 3], [1.9, 0.95, white, 1]]) add(x, y, z, c, size * k, alpha, kind);
+    for (const [x, y, z, k] of cat ? [] : glints) for (const [size, alpha, c, kind] of [[20, 0.35, glint, 3], [7, 0.55, glint, 3], [1.9, 0.95, white, 1]]) add(x, y, z, c, size * k, alpha, kind);
     if (!cat) for (const [size, alpha, c] of [[64, 0.06, glint], [38, 0.11, glint], [20, 0.2, mid], [8, 0.7, warm]]) add(-1.38, 0, 0.42, c, size, alpha, 1); // companion core
     if (!cat) for (const [x, y, z] of bulge) add(x, y, z, warm, 0.8, 0.28, 1);
     for (const it of scene.items) {
@@ -408,10 +410,10 @@ svg [data-g]{cursor:pointer}
       return () => locs.forEach(l => gl.disableVertexAttribArray(l));
     };
     gl.disable(gl.BLEND);
-    let done = use(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [sP], fade: [fade], dpr: [dpr]}, quadBuf, [['q', 2, 0]], 0);
+    let done = use(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [sP], fade: [fade], dpr: [gdpr]}, quadBuf, [['q', 2, 0]], 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); done();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    done = use(starProg, {res: [W, H], center: [cx, cy], rot: [cY, sY, cP, sP], Rpx: [Rpx], grow: [grow], fade: [fade], dpr: [dpr]}, starBuf, [['p', 3, 0], ['c', 3, 12], ['m', 3, 24]], 36);
+    done = use(starProg, {res: [W, H], center: [cx, cy], rot: [cY, sY, cP, sP], Rpx: [Rpx], grow: [grow], fade: [fade], dpr: [gdpr]}, starBuf, [['p', 3, 0], ['c', 3, 12], ['m', 3, 24]], 36);
     gl.drawArrays(gl.POINTS, 0, starCount); done();
   }
   initGL();
@@ -501,7 +503,7 @@ svg [data-g]{cursor:pointer}
       const r = show ? Math.max(base * 2, 12 * dep) : base; // under the cursor it opens into a pod that holds the number
       h.pr = r; h.hr = Math.max(base + 5, 9); // the cursor must actually be on the dot; the area does not change on hover
       const a = clamp(0.95 - (h.sz + 1) * 0.3, 0.35, 1) * (sel !== null && !on ? 0.55 : 1) * (h.off && !hv ? 0.16 : 1) * fade;
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (show ? 0.95 : 0.6);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (show ? 0.95 : 0.22);
       ctx.drawImage(haloSpr, h.sx - r * 2.2, h.sy - r * 2.2, r * 4.4, r * 4.4);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
       if (show) {
@@ -510,7 +512,7 @@ svg [data-g]{cursor:pointer}
         ctx.lineWidth = 1; ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(h.sx, h.sy, r + 3 * dep, 0, TAU); ctx.stroke();
         ctx.globalAlpha = a; ctx.fillStyle = on ? SEL : '#e4fcff'; ctx.fillText(String(filt ? h.m : h.count), h.sx, h.sy + 0.5);
       } else {
-        ctx.fillStyle = HUB; ctx.strokeStyle = 'rgba(3,6,16,.92)'; ctx.lineWidth = 3.5; // dark rim: the dots sit on blue arms
+        ctx.globalAlpha = Math.min(1, a * 0.95); ctx.fillStyle = HUB; ctx.strokeStyle = 'rgba(3,6,16,.55)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
       }
     }
@@ -847,7 +849,7 @@ svg [data-g]{cursor:pointer}
     const r = cv.getBoundingClientRect();
     W = Math.max(200, r.width); H = Math.max(200, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    glc.width = cv.width; glc.height = cv.height;
+    glc.width = Math.round(W * gdpr); glc.height = Math.round(H * gdpr);
   }
   new ResizeObserver(resize).observe(stage);
   resize(); renderPipe(); refreshVis(); renderLegend();

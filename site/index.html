@@ -297,7 +297,7 @@ svg [data-g]{cursor:pointer}
   cats.forEach(c => fcat.add(new Option(c, c)));
 
   // ---------- state ----------
-  const cv = document.getElementById('c'), ctx = cv.getContext('2d'), tip = document.getElementById('tip'), dpr = Math.min(1.5, devicePixelRatio || 1), gdpr = 1; // gdpr: the WebGL layer is all soft light, 1x is enough
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d'), tip = document.getElementById('tip'), dpr = Math.min(1.5, devicePixelRatio || 1), gdpr = 1; // gdpr: the WebGL layer is all soft light, 1x is enough, and light on a busy GPU
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stage = document.getElementById('stage');
   let W = 800, H = 500, yaw = 0.6, pitch = TILT, vyaw = 0, vpitch = 0, zoom = 1, zoomT = 1, tYaw = null, tPitch = null, fade = 1, autoDir = 1, uz = 1, panX = 0, panY = 0; // uz, pan: the user's own zoom. autoDir: the direction the sphere idles in, taken from the last flick
@@ -333,7 +333,8 @@ svg [data-g]{cursor:pointer}
         if (m.z < 0.5) { rad *= (1.6 - 0.16 * db) * grow; a *= 0.85 - 0.1 * db; }
         if (m.z > 1.5 && m.z < 2.5) { rad *= grow; if (rz >= 0.3) a = 0.0; }
         float near = 3.0 / (3.0 + rz);
-        gl_PointSize = rad * near * 2.0 * dpr;
+        float px = rad * near * 2.0 * dpr, size = max(px, 3.0); // a dot under 3px jumps between pixels; draw it wider and fainter
+        gl_PointSize = size; a *= pow(px / size, 1.3);
         if (m.z > 0.5) a *= clamp(near, 0.6, 1.15);
         col = vec4(c, a * fade);
       }`, `
@@ -368,9 +369,9 @@ svg [data-g]{cursor:pointer}
       return a.map((v, i) => v + (b[i] - v) * (t < 1 ? t : t - 1));
     };
     const gas = [rgb('#b84dff'), rgb('#6a5fd0'), rgb('#ff55c0'), rgb('#4f7ea6')];
-    for (let i = 0; i < (cat ? 0 : 750); i++) {
+    for (let i = 0; i < (cat ? 0 : 500); i++) {
       const r = 0.08 + 1.1 * Math.pow(rnd(i + 60007), 0.85), a = arm(i % 3, r) + gauss(i * 3 + 60001) * 0.3;
-      add(Math.cos(a) * r, gauss(i * 3 + 60002) * 0.11, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 34 + 40 * rnd(i + 61001), 0.13, 3);
+      add(Math.cos(a) * r, gauss(i * 3 + 60002) * 0.11, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 34 + 40 * rnd(i + 61001), 0.18, 3);
     }
     if (!cat) dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.34 : 0.55, 1));
     for (let c = 0; c < (cat ? 0 : 46); c++) {

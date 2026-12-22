@@ -308,6 +308,7 @@ svg [data-g]{cursor:pointer}
   if (!gl) return fail('This browser cannot draw the galaxy: WebGL is off or not supported.');
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   let starProg, bgProg, starBuf, quadBuf, starCount = 0;
+  let blitProg, blobBuf, blobCount = 0, lowTex, lowFbo, lowW = 0, lowH = 0; const LOW = 0.3;
   function program(vs, fs) {
     const pr = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -353,12 +354,18 @@ svg [data-g]{cursor:pointer}
         vec4 glow = d < 0.3 ? mix(vec4(245, 205, 255, 125), vec4(165, 75, 220, 80), d / 0.3) : d < 0.75 ? mix(vec4(165, 75, 220, 80), vec4(75, 85, 160, 44), (d - 0.3) / 0.45) : mix(vec4(75, 85, 160, 44), vec4(30, 40, 90, 0), clamp((d - 0.75) / 0.35, 0.0, 1.0));
         gl_FragColor = vec4(col + glow.rgb / 255.0 * glow.a / 255.0 * fade, 1.0);
       }`);
+    // background and soft clouds are drawn small and stretched: same look, a fraction of the fill
+    blitProg = program(`attribute vec2 q; varying vec2 uv; void main() { uv = q * 0.5 + 0.5; gl_Position = vec4(q, 0.0, 1.0); }`,
+      `varying vec2 uv; uniform sampler2D t; void main() { gl_FragColor = texture2D(t, uv); }`);
+    lowTex = gl.createTexture(); lowFbo = gl.createFramebuffer(); lowW = 0; blobBuf = gl.createBuffer();
+    gl.bindTexture(gl.TEXTURE_2D, lowTex);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     starBuf = gl.createBuffer(); quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   }
   function loadStars() { // colours and visibility change only with a filter or a new scene
-    const filt = !!filtering(), sparks = [], a = [];
-    const add = (x, y, z, c, size, alpha, kind) => a.push(x, y, z, c[0], c[1], c[2], size, alpha, kind);
+    const filt = !!filtering(), sparks = [], a = [], blobs = [];
+    const add = (x, y, z, c, size, alpha, kind) => (kind === 3 ? blobs : a).push(x, y, z, c[0], c[1], c[2], size, alpha, kind);
     const white = rgb('#fdf4ff'), hidden = rgb('#5d5480'), glint = rgb('#b25cff'), selC = rgb(SEL), matchC = rgb(MATCH);
     // white-pink core, violet arms, slate-blue rim, red star-forming knots
     const warm = rgb('#fbeaff'), mid = rgb('#c466ff'), blue = rgb('#7d92c9'), pink = rgb('#ff5590');
@@ -398,11 +405,11 @@ svg [data-g]{cursor:pointer}
       const r = 0.14 + 0.98 * Math.pow(rnd(i + 80007), 0.9), a2 = arm(i % 3, r) - 0.2 + gauss(i * 3 + 80001) * 0.13 + 0.13 * Math.sin(r * 23 + i % 3) * Math.sin(r * 9);
       add(Math.cos(a2) * r, gauss(i * 3 + 80002) * 0.015, Math.sin(a2) * r, [0.025, 0.012, 0.045], 1.2 + 3 * rnd(i + 81001), 0.2, 1);
     }
-    starCount = a.length / 9;
+    starCount = a.length / 9; blobCount = blobs.length / 9;
+    gl.bindBuffer(gl.ARRAY_BUFFER, blobBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(blobs), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW);
   }
   function drawStars(grow) {
-    gl.viewport(0, 0, glc.width, glc.height);
     const use = (pr, uniforms, buf, attribs, stride) => {
       gl.useProgram(pr);
       for (const [k, v] of Object.entries(uniforms)) gl['uniform' + v.length + 'fv'](gl.getUniformLocation(pr, k), v);
@@ -410,12 +417,24 @@ svg [data-g]{cursor:pointer}
       const locs = attribs.map(([k, size, off]) => { const l = gl.getAttribLocation(pr, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride, off); return l; });
       return () => locs.forEach(l => gl.disableVertexAttribArray(l));
     };
-    gl.disable(gl.BLEND);
-    let done = use(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [Math.max(0.3, Math.abs(sP))], fade: [fade], dpr: [gdpr]}, quadBuf, [['q', 2, 0]], 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3); done();
+    const w = Math.max(1, Math.round(glc.width * LOW)), h = Math.max(1, Math.round(glc.height * LOW));
+    if (w !== lowW || h !== lowH) {
+      lowW = w; lowH = h; gl.bindTexture(gl.TEXTURE_2D, lowTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, lowFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lowTex, 0);
+    }
+    const stars = (buf, count, scale) => {
+      const done = use(starProg, {res: [W, H], center: [cx, cy], rot: [cY, sY, cP, sP], Rpx: [Rpx], grow: [grow], fade: [fade], dpr: [scale]}, buf, [['p', 3, 0], ['c', 3, 12], ['m', 3, 24]], 36);
+      gl.drawArrays(gl.POINTS, 0, count); done();
+    };
+    const full = (pr, uniforms) => { const done = use(pr, uniforms, quadBuf, [['q', 2, 0]], 0); gl.drawArrays(gl.TRIANGLES, 0, 3); done(); };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lowFbo); gl.viewport(0, 0, w, h); gl.disable(gl.BLEND);
+    full(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [Math.max(0.3, Math.abs(sP))], fade: [fade], dpr: [w / W]});
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    done = use(starProg, {res: [W, H], center: [cx, cy], rot: [cY, sY, cP, sP], Rpx: [Rpx], grow: [grow], fade: [fade], dpr: [gdpr]}, starBuf, [['p', 3, 0], ['c', 3, 12], ['m', 3, 24]], 36);
-    gl.drawArrays(gl.POINTS, 0, starCount); done();
+    stars(blobBuf, blobCount, w / W);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, glc.width, glc.height); gl.disable(gl.BLEND);
+    gl.bindTexture(gl.TEXTURE_2D, lowTex); full(blitProg, {});
+    gl.enable(gl.BLEND);
+    stars(starBuf, starCount, gdpr);
   }
   initGL();
   glc.addEventListener('webglcontextlost', e => e.preventDefault());

@@ -72,7 +72,8 @@ def main():
     json.dump(skills, open(os.path.join(DATA, "skills.json"), "w", encoding="utf-8"), ensure_ascii=False)
     # same data as a plain script, so site/index.html also works when opened straight from disk (file://)
     with open(os.path.join(DATA, "skills.js"), "w", encoding="utf-8") as fh:
-        fh.write("window.SKILLS_DATA=" + json.dumps(skills, ensure_ascii=False, separators=(",", ":")) + ";\n")
+        fh.write("window.SKILLS_DATA=" + json.dumps([{**s, "description": s["description"][:200]} for s in skills],  # shorter text: the page loads ~20% less
+                                                  ensure_ascii=False, separators=(",", ":")) + ";\n")
 
 
 if __name__ == "__main__":

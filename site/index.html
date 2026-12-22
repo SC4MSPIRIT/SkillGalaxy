@@ -243,7 +243,7 @@ svg [data-g]{cursor:pointer}
 
   // ---------- geometry: a galaxy in the xz plane; every block is a star cluster on one of three spiral arms ----------
   const TILT = 0.95, clampP = p => clamp(p, 0.25, 1.45); // the disk is seen from above and never flips over
-  const arm = (i, r) => i * TAU / 3 + r * 2.7; // angle of spiral arm i at radius r
+  const arm = (i, r) => i * TAU / 3 + r * 3.8; // angle of spiral arm i at radius r
   const nodes = skills.map(s => ({...s, hay: (s.name + ' ' + s.description + ' ' + s.repo + ' ' + s.license).toLowerCase(), sub: ''}));
   const byCat = Object.fromEntries(cats.map(c => [c, nodes.filter(n => n.category === c).sort((a, b) => a.repo.localeCompare(b.repo))]));
 
@@ -269,10 +269,18 @@ svg [data-g]{cursor:pointer}
     return makeScene(groups, 5e7 + cats.indexOf(c) * 1e6);
   })());
 
-  // dust: faint stars that draw the arms between the clusters
-  const dust = Array.from({length: 2200}, (_, i) => {
-    const r = 0.1 + 1.15 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * 0.22;
+  // dust: faint stars that draw the arms between the clusters, plus the small companion galaxy at the edge
+  const dust = Array.from({length: 9000}, (_, i) => {
+    const r = 0.06 + 1.2 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * (i % 3 ? 0.24 : 0.85);
     return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.025, Math.sin(a) * r];
+  }).concat(Array.from({length: 1400}, (_, i) => {
+    const k = 0.05 + 0.09 * (i % 3 === 0);
+    return [-1.38 + gauss(i * 3 + 40001) * k, gauss(i * 3 + 40002) * 0.03, 0.42 + gauss(i * 3 + 40003) * k];
+  }));
+  // bright foreground stars around the galaxy
+  const glints = Array.from({length: 70}, (_, i) => {
+    const r = 0.25 + 1.45 * rnd(i + 501), a = TAU * rnd(i + 902);
+    return [Math.cos(a) * r, (rnd(i + 1303) - 0.5) * 0.7, Math.sin(a) * r, 0.5 + rnd(i + 1704)];
   });
 
   // ---------- header ----------
@@ -334,7 +342,7 @@ svg [data-g]{cursor:pointer}
         float t = clamp(length(p - res * 0.5) / (max(res.x, res.y) * 0.7), 0.0, 1.0);
         vec3 col = t < 0.45 ? mix(vec3(13, 10, 14), vec3(5, 3, 6), t / 0.45) / 255.0 : mix(vec3(5, 3, 6), vec3(1, 1, 3), (t - 0.45) / 0.55) / 255.0;
         float d = length((p - center) / vec2(R, R * sq));
-        vec4 glow = d < 0.35 ? mix(vec4(255, 196, 130, 70), vec4(130, 100, 200, 52), d / 0.35) : d < 0.7 ? mix(vec4(130, 100, 200, 52), vec4(60, 90, 190, 34), (d - 0.35) / 0.35) : mix(vec4(60, 90, 190, 34), vec4(30, 50, 120, 0), clamp((d - 0.7) / 0.3, 0.0, 1.0));
+        vec4 glow = d < 0.3 ? mix(vec4(245, 205, 255, 125), vec4(165, 75, 220, 80), d / 0.3) : d < 0.75 ? mix(vec4(165, 75, 220, 80), vec4(75, 85, 160, 44), (d - 0.3) / 0.45) : mix(vec4(75, 85, 160, 44), vec4(30, 40, 90, 0), clamp((d - 0.75) / 0.35, 0.0, 1.0));
         gl_FragColor = vec4(col + glow.rgb / 255.0 * glow.a / 255.0 * fade, 1.0);
       }`);
     starBuf = gl.createBuffer(); quadBuf = gl.createBuffer();
@@ -343,16 +351,23 @@ svg [data-g]{cursor:pointer}
   function loadStars() { // colours and visibility change only with a filter or a new scene
     const filt = !!filtering(), sparks = [], a = [];
     const add = (x, y, z, c, size, alpha, kind) => a.push(x, y, z, c[0], c[1], c[2], size, alpha, kind);
-    const dustC = rgb('#8fa6e0'), white = rgb('#f4f8ff'), hidden = rgb('#5d6690'), selC = rgb(SEL), matchC = rgb(MATCH);
-    // like a real galaxy: old warm stars near the core, young blue ones out in the arms, a few pink nebulae
-    const warm = rgb('#ffc47a'), mid = rgb('#fff1dc'), blue = rgb('#86adff'), pink = rgb('#ff7fb0');
+    const white = rgb('#fdf4ff'), hidden = rgb('#5d5480'), glint = rgb('#b25cff'), selC = rgb(SEL), matchC = rgb(MATCH);
+    // white-pink core, violet arms, slate-blue rim, red star-forming knots
+    const warm = rgb('#ffe9ff'), mid = rgb('#d27cff'), blue = rgb('#8b93d8'), pink = rgb('#ff4f8b');
     const tint = it => {
       const h = Math.abs(Math.sin(it.x * 127.1 + it.z * 311.7) * 43758.5453) % 1;
-      if (h < 0.05) return pink;
+      if (h < 0.1) return pink;
       const t = clamp((Math.hypot(it.x, it.z) - 0.2) / 0.65 + (h - 0.5) * 0.6, 0, 1) * 2, [a, b] = t < 1 ? [warm, mid] : [mid, blue];
       return a.map((v, i) => v + (b[i] - v) * (t < 1 ? t : t - 1));
     };
-    for (const d of dust) add(d[0], d[1], d[2], dustC, 0.65, 0.3, 1);
+    const gas = [rgb('#c45cff'), rgb('#7f6ae0'), rgb('#ff5fae'), rgb('#6f8fd8')];
+    for (let i = 0; i < 900; i++) {
+      const r = 0.08 + 1.1 * Math.pow(rnd(i + 60007), 0.85), a = arm(i % 3, r) + gauss(i * 3 + 60001) * 0.3;
+      add(Math.cos(a) * r, 0, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 14 + 16 * rnd(i + 61001), 0.035, 1);
+    }
+    dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.34 : 0.55, 1));
+    for (const [x, y, z, k] of glints) for (const [size, alpha, c] of [[9, 0.07, glint], [4.5, 0.2, glint], [1.7, 0.95, white]]) add(x, y, z, c, size * k, alpha, 1);
+    for (const [size, alpha, c] of [[64, 0.06, glint], [38, 0.11, glint], [20, 0.2, mid], [8, 0.7, warm]]) add(-1.38, 0, 0.42, c, size, alpha, 1); // companion core
     for (const it of scene.items) {
       if (!it.vis) { add(it.x, it.y, it.z, hidden, 0.8, 0.12, 1); continue; }
       const c = filt ? matchC : sel === it.g ? selC : tint(it);
@@ -451,7 +466,7 @@ svg [data-g]{cursor:pointer}
     // core: white-hot centre with gyroscope rings
     ctx.globalCompositeOperation = 'lighter';
     const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rpx * 0.38);
-    cg.addColorStop(0, 'rgba(255,244,214,.95)'); cg.addColorStop(0.22, 'rgba(255,184,110,.5)'); cg.addColorStop(1, 'rgba(150,90,170,0)');
+    cg.addColorStop(0, 'rgba(255,240,255,.98)'); cg.addColorStop(0.22, 'rgba(226,140,255,.55)'); cg.addColorStop(1, 'rgba(140,70,200,0)');
     ctx.globalAlpha = 1; ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, Rpx * 0.38, 0, TAU); ctx.fill();
 
     // blocks: large cyan pods with the skill count inside; the name shows on hover. Big, so they are easy to hit.

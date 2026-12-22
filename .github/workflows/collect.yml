@@ -1,0 +1,38 @@
+name: Collect skills
+on:
+  workflow_dispatch:
+    inputs:
+      add:
+        description: How many new skills to add
+        default: "23500"
+permissions:
+  contents: write
+  pages: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ADD: ${{ inputs.add }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect
+        working-directory: scripts
+        # stop before the job limit so what was collected still gets committed
+        run: timeout 320m python3 -u -I collect.py "$ADD" 500 || [ $? -eq 124 ]
+      - name: Categorize
+        if: success() || failure()
+        working-directory: scripts
+        run: python3 -I categorize.py
+      - name: Commit data and publish the site
+        if: success() || failure()
+        run: |
+          sed -i "s#data/skills.js?v=[^\"']*#data/skills.js?v=$GITHUB_RUN_ID#" site/index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data site/index.html
+          git diff --cached --quiet && exit 0
+          git commit -m "Update skill data"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillGalaxy</title>
+<style>
+:root{--lgw:212px;--bg:#010103;--o:#c97b78;--oh:#ffe3de;--cy:#7ff0ff;--line:rgba(201,123,120,.4);--fg:#f4e4e1;--mut:#a58583;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:12px/1.45 var(--mono)}
+body{overflow:auto}
+button{font:inherit}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) 28px;gap:10px;height:100vh;min-height:760px;padding:10px;max-width:1900px;margin:0 auto}
+/* ---- header ---- */
+#top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{background:#955251;color:#fff3f0;padding:9px 16px;font-weight:700;letter-spacing:.16em;font-size:15px;white-space:nowrap}
+.brand small{display:block;font-size:9px;font-weight:400;letter-spacing:.2em}
+.ttl{min-width:200px}.ttl b{letter-spacing:.12em;font-size:13px}.ttl span{display:block;color:var(--mut);font-size:10px;letter-spacing:.14em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:260px;max-width:820px}
+.ctl input,.ctl select,.ctl button{background:#0a0507;color:var(--fg);border:1px solid var(--line);padding:7px 10px;border-radius:0;outline:0}
+.ctl input{flex:1;min-width:120px}.ctl input:focus,.ctl select:focus{border-color:var(--o)}
+.ctl button{cursor:pointer;color:var(--o);letter-spacing:.18em;font-size:10px}.ctl button:hover{background:rgba(201,123,120,.14)}
+.stats{display:flex;gap:22px;margin-left:auto}
+.stats div{text-align:right}.stats small{display:block;color:var(--mut);font-size:9px;letter-spacing:.16em;text-transform:uppercase}.stats b{color:var(--oh);font-size:20px}
+/* ---- grid of panels ---- */
+#grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,.82fr);gap:10px;min-height:0}
+.p1{grid-column:1/8;grid-row:1/3}.p2{grid-column:8/13;grid-row:1}.p4{grid-column:8/13;grid-row:2}
+.p3{grid-column:1/4;grid-row:3}.p5{grid-column:4/7;grid-row:3}.p6{grid-column:7/10;grid-row:3}.p7{grid-column:10/13;grid-row:3}
+.panel{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);background:rgba(8,4,6,.86)}
+.panel::before,.panel::after{content:"";position:absolute;width:10px;height:10px;border:2px solid var(--pc);pointer-events:none;z-index:3}
+.panel::before{top:-2px;left:-2px;border-right:0;border-bottom:0}.panel::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.ph{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;flex:none}
+.ph i{font-style:normal;background:var(--pc);color:#1a0a0a;padding:1px 6px;font-weight:700}
+.ph .pt{font-weight:700;color:var(--oh)}.ph .ps{color:var(--mut);text-transform:none;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
+.ph em{font-style:normal;margin-left:auto;color:var(--pc)}.ph u{text-decoration:none;color:var(--pc)}
+.pb{position:relative;flex:1;min-height:0;overflow:hidden}
+.pb.sc{overflow:auto;scrollbar-width:thin;padding:0 10px 8px}
+/* ---- 01 sphere ---- */
+#stage{position:absolute;inset:0}
+canvas{position:absolute;top:0;bottom:0;left:var(--lgw);width:calc(100% - var(--lgw));height:100%;display:block;touch-action:none;cursor:grab}canvas.drag{cursor:grabbing}
+#lg{position:absolute;left:10px;top:6px;z-index:2;width:196px;max-height:calc(100% - 40px);display:flex;flex-direction:column;background:rgba(8,4,6,.84);border:1px solid var(--line);padding:6px}
+#lg .lh{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:9px;letter-spacing:.2em;text-transform:uppercase;padding:0 4px 4px}
+#back{display:none;background:none;border:1px solid var(--line);color:var(--o);font-size:9px;letter-spacing:.14em;padding:2px 6px;cursor:pointer}#back:hover{background:rgba(201,123,120,.14)}
+#legend{overflow:auto;scrollbar-width:thin}
+#legend button{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;color:var(--fg);font:inherit;font-size:11px;padding:2px 4px;cursor:pointer;text-align:left}
+#legend button:hover,#legend button.on{background:rgba(201,123,120,.16);color:var(--oh)}
+#legend button.off,.blk.off{opacity:.3}
+#zm{position:absolute;left:calc(var(--lgw) + 10px);bottom:8px;z-index:2;display:flex;gap:4px}
+#zm button{min-width:30px;height:28px;background:rgba(8,4,6,.92);border:1px solid var(--o);color:var(--oh);font:inherit;cursor:pointer}#zm button:hover{background:rgba(201,123,120,.2)}
+#legend i{width:8px;height:8px;flex:none;box-shadow:0 0 8px currentColor}#legend em{margin-left:auto;color:var(--o);font-style:normal}
+#crumb{position:absolute;left:calc(50% + var(--lgw) / 2);top:8px;transform:translateX(-50%);z-index:2;display:none;align-items:center;gap:10px;background:rgba(8,4,6,.92);border:1px solid var(--o);padding:5px 12px;color:var(--oh);font-size:10px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
+#crumb:hover{background:rgba(201,123,120,.18)}
+#hud{position:absolute;right:10px;bottom:8px;z-index:2;text-align:right;color:var(--mut);font-size:10px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+#hud b{color:var(--oh);font-size:13px;letter-spacing:.06em;display:block}
+/* ---- 02 skill blocks map ---- */
+#map{position:absolute;inset:0}
+#map svg{position:absolute;inset:0;width:100%;height:100%}
+#map line{stroke:rgba(201,123,120,.4);stroke-width:1;vector-effect:non-scaling-stroke}#map line.on{stroke:#fff0c0;stroke-width:1.6}
+.cnode{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;border:1px solid var(--pc);background:rgba(8,4,6,.95);padding:6px 10px;color:var(--oh);font-size:11px;letter-spacing:.08em;max-width:46%}
+.cnode small{display:block;color:var(--mut);font-size:9px;letter-spacing:.14em}
+.blk{position:absolute;transform:translate(-50%,-50%);cursor:pointer;background:color-mix(in srgb,var(--bc) 24%,#0a0507);border:1px solid var(--bc);padding:2px 6px;font-size:10px;max-width:26%;transition:background .15s,transform .15s}
+.blk b{display:block;font-weight:700;color:#fff3f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk small{color:#e9c3be;font-size:9.5px}
+.blk:hover{background:color-mix(in srgb,var(--bc) 45%,#0a0507);transform:translate(-50%,-50%) scale(1.06)}
+.blk.on{background:var(--bc);transform:translate(-50%,-50%) scale(1.06)}.blk.on b,.blk.on small{color:#1a0a0a}
+/* ---- 03 repos ---- */
+.sortb{margin-left:auto;background:none;border:1px solid var(--line);color:var(--pc);font-size:9px;letter-spacing:.12em;padding:2px 7px;cursor:pointer;text-transform:uppercase}.sortb:hover{background:rgba(111,168,220,.14)}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 38% 44px;gap:8px;align-items:center;margin:5px 0;cursor:pointer}
+.rrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rrow:hover span,.rrow.on span{color:var(--oh)}.rrow.on{background:rgba(111,168,220,.12)}
+.rrow b{text-align:right;color:var(--pc);font-weight:400}
+.rbar{height:6px;background:rgba(111,168,220,.18)}.rbar i{display:block;height:100%;background:var(--pc)}
+/* ---- 04 SKILL.md + pipeline ---- */
+.split{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;padding:0 10px 8px}
+#md{overflow:auto;scrollbar-width:thin;border:1px solid rgba(127,194,155,.25);background:rgba(0,0,0,.35);padding:6px 0;font-size:11px}
+.ln{display:flex;gap:8px;padding:0 8px;white-space:pre-wrap;word-break:break-word}.ln i{font-style:normal;color:#6e5654;min-width:16px;text-align:right}.ln.cur{background:rgba(127,194,155,.14)}.ln span{flex:1}
+.ln .k{color:#e8c26a}.ln .c{color:#6fa8dc}
+#side4{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin}
+.pst{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:11px}.pst i{font-style:normal;width:13px;height:13px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:#1a0a0a;flex:none}
+.pst.ok{color:var(--fg)}.pst.ok i{background:var(--pc);border-color:var(--pc)}
+.done{border:1px solid rgba(127,194,155,.3);padding:6px 8px;margin-top:auto}.done small{display:flex;justify-content:space-between;color:var(--mut);font-size:9px;letter-spacing:.14em;text-transform:uppercase}.done b{color:var(--pc)}
+.dbar{height:5px;background:rgba(127,194,155,.18);margin-top:5px}.dbar i{display:block;height:100%;width:0;background:var(--pc);transition:width .4s}
+/* ---- 05 dial, 06 chart ---- */
+svg.dial,svg.chart{position:absolute;inset:0;width:100%;height:100%;padding:0 6px 6px}
+.tabs{margin-left:auto;display:flex;gap:4px}.tabs button{background:none;border:1px solid var(--line);color:var(--mut);font-size:9px;letter-spacing:.1em;padding:2px 6px;cursor:pointer;text-transform:uppercase}
+.tabs button.on{background:var(--pc);border-color:var(--pc);color:#1a0a0a}.tabs button:hover:not(.on){color:var(--oh)}
+svg [data-g]{cursor:pointer}
+/* ---- 07 card ---- */
+.crow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:start;margin:4px 0}
+.crow .lab{font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:1px 4px;text-align:center;color:#1a0a0a;font-weight:700}
+.crow .val{word-break:break-word}.crow .val a{color:var(--cy)}.crow .val.warn{color:#e6c65a}
+.crow.long .val{color:#d9bdb9;max-height:4.4em;overflow:hidden}
+/* ---- ticker, tooltip, error ---- */
+#ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);background:rgba(8,4,6,.86);color:var(--o);font-size:11px;line-height:26px}
+#ticker div{display:inline-block;animation:tk 160s linear infinite}@keyframes tk{to{transform:translateX(-50%)}}
+#ticker em{font-style:normal;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){#ticker div{animation:none}}
+#tip{position:fixed;pointer-events:none;display:none;background:rgba(8,4,6,.95);border:1px solid var(--o);padding:5px 9px;z-index:9;max-width:260px}
+#tip small{display:block;color:var(--mut)}
+#err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:420px;padding:18px 20px;border:1px solid var(--o);background:rgba(8,4,6,.95);color:var(--fg);z-index:99}
+#err b{color:var(--o);letter-spacing:.2em}#err p{margin:8px 0 0}
+/* ---- narrower windows: sphere on top, the other panels in pairs; the page scrolls ---- */
+@media (max-width:1100px){
+  #app{height:auto;min-height:100vh;grid-template-rows:auto auto 28px}
+  #grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto}
+  .p1,.p2,.p3,.p4,.p5,.p6,.p7{grid-column:auto;grid-row:auto}
+  .p1{grid-column:1/-1;height:62vh;min-height:440px}.p2{height:320px}.p4{height:320px}.p3{height:270px}.p5{height:270px}.p6{height:270px}.p7{height:300px}
+  .stats{margin-left:0;flex-wrap:wrap}
+  /* a half-width map has no room for two rings: list the blocks instead */
+  #map{display:flex;flex-wrap:wrap;gap:6px;align-content:safe center;justify-content:center;overflow:auto}#map svg{display:none}
+  .blk,.cnode{position:static;transform:none;max-width:none}.blk:hover,.blk.on{transform:none}.cnode{width:100%;border:0}
+}
+@media (max-width:700px){:root{--lgw:136px}#grid{grid-template-columns:1fr}.p1{height:70vh}#lg{width:126px}.split{grid-template-columns:1fr}.p4{height:440px}
+  #legend button{gap:5px;font-size:10px;overflow-wrap:anywhere}#legend i{display:none}#legend em{flex:none;overflow-wrap:normal}}
+.panel[hidden]{display:none}
+.ph .x,#lgx{flex:none;background:none;border:1px solid var(--line);color:var(--mut);font:inherit;cursor:pointer;padding:0 6px;margin-left:4px}.ph .x:hover,#lgx:hover{color:var(--oh);border-color:var(--o)}
+#app.nolg{--lgw:0px}#app.nolg #lg{display:none}
+#foc{background:none;border:1px solid var(--pc);color:var(--pc);font:inherit;letter-spacing:.12em;text-transform:uppercase;padding:1px 8px;cursor:pointer}#foc:hover{background:rgba(232,194,106,.16)}
+#app.focus #grid{display:flex;flex-direction:column}#app.focus #grid>:not(.p1),#app.focus #ticker,#app.focus #lg{display:none}
+#app.focus .p1{flex:1;height:auto;min-height:420px}#app.focus{--lgw:0px;grid-template-rows:auto minmax(0,1fr);height:100vh;min-height:520px}
+</style>
+</head>
+<body>
+<div id="app" class="focus">
+  <header id="top">
+    <div class="brand">SKILLGALAXY<small id="brandSub">EVERY AGENT SKILL</small></div>
+    <div class="ttl"><b>AGENT SKILLS FROM GITHUB · ONE GALAXY</b><span>blocks · topics · skills · repos · licences</span></div>
+    <div class="ctl">
+      <input id="q" type="search" placeholder="search skills, repos…" aria-label="Search skills">
+      <select id="lic" aria-label="License filter"><option value="">any license</option><option value="ok">clear license</option><option value="unclear">unclear license</option><option>MIT</option><option>Apache-2.0</option><option>AGPL-3.0</option><option>GPL-3.0</option></select>
+      <select id="fcat" aria-label="Block filter"><option value="">all blocks</option></select>
+      <select id="fstars" aria-label="Stars filter"><option value="">any stars</option><option value="5000">★ 5k+</option><option value="10000">★ 10k+</option><option value="50000">★ 50k+</option></select>
+      <select id="fupd" aria-label="Update date filter"><option value="">any date</option><option value="7">updated: week</option><option value="30">updated: month</option><option value="90">updated: 3 months</option></select>
+      <button id="reset" type="button">RESET</button>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <main id="grid">
+    <section class="panel p1" style="--pc:#e8c26a">
+      <div class="ph"><i>01</i><span class="pt">SkillGalaxy</span><span class="ps">every skill, one galaxy</span><em id="h1s"></em><u>● LIVE</u><button id="foc" type="button">⤡ show panels</button></div>
+      <div class="pb"><div id="stage">
+        <canvas id="g" aria-hidden="true"></canvas>
+        <canvas id="c" aria-label="Interactive galaxy of agent skills"></canvas>
+        <div id="zm"><button type="button" data-z="1.35" aria-label="Zoom in">+</button><button type="button" data-z="0.74" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Reset zoom">1:1</button></div>
+        <div id="lg"><div class="lh"><span id="bTitle">Blocks</span><button id="back" type="button">← ALL</button></div><div id="legend"></div></div>
+        <button id="crumb" type="button"><span>←</span><span id="crumbT">all blocks</span></button>
+        <div id="hud"><b id="count"></b><span id="mode">core online</span></div>
+      </div></div>
+    </section>
+
+    <section class="panel p2" style="--pc:#d98b6a">
+      <div class="ph"><i>02</i><span class="pt">Skill blocks</span><span class="ps" id="h2s">click a block</span><u>● ACTIVE</u></div>
+      <div class="pb"><div id="map"></div></div>
+    </section>
+
+    <section class="panel p4" style="--pc:#7fc29b">
+      <div class="ph"><i>04</i><span class="pt">SKILL.md</span><span class="ps" id="mdName"></span><u>● ACTIVE</u></div>
+      <div class="pb"><div class="split"><div id="md"></div>
+        <div id="side4"><div id="pipe"></div><div class="done"><small><span>definition of done</span><b id="pct">0%</b></small><div class="dbar"><i id="pbar"></i></div></div></div>
+      </div></div>
+    </section>
+
+    <section class="panel p3" style="--pc:#6fa8dc">
+      <div class="ph"><i>03</i><span class="pt">Top repos</span><button class="sortb" id="sortBtn" type="button">sort: skills ▾</button></div>
+      <div class="pb sc" id="repos"></div>
+    </section>
+
+    <section class="panel p5" style="--pc:#d96ba0">
+      <div class="ph"><i>05</i><span class="pt">Licence dial</span><span class="ps" id="h5s"></span><u>● ACTIVE</u></div>
+      <div class="pb" id="dial"></div>
+    </section>
+
+    <section class="panel p6" style="--pc:#9a85ff">
+      <div class="ph"><i>06</i><span class="pt">In view</span><div class="tabs" id="tabs"></div></div>
+      <div class="pb" id="chart"></div>
+    </section>
+
+    <section class="panel p7" style="--pc:#5fd0c8">
+      <div class="ph"><i>07</i><span class="pt">Skill card</span><u id="h7s">● PREVIEW</u></div>
+      <div class="pb sc" id="card"></div>
+    </section>
+  </main>
+  <div id="ticker"><div id="tk"></div></div>
+</div>
+<div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="../data/skills.js?v=28k"></script>
+<script>
+(async () => {
+  const fail = msg => { document.body.insertAdjacentHTML('beforeend', `<div id="err"><b>SKILLGALAXY</b><p>${msg}</p></div>`); };
+  if (typeof d3 === 'undefined') return fail('The d3 library could not be loaded (it comes from cdnjs.cloudflare.com). Check the internet connection and reload.');
+  let skills;
+  try { skills = window.SKILLS_DATA || await (await fetch('../data/skills.json', {cache: 'no-cache'})).json(); } // the script copy works from file://, fetch needs a server
+  catch (e) { return fail('The skills data could not be loaded. Make sure data/skills.js exists (run scripts/categorize.py), or serve the project folder over HTTP.'); }
+  const clear = s => s.license && s.license !== 'NOASSERTION';
+  const cats = [...new Set(skills.map(s => s.category))];
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmt = d3.format('.3~s');
+  const TAU = Math.PI * 2;
+  const rnd = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const gauss = i => Math.sqrt(-2 * Math.log(rnd(i) + 1e-9)) * Math.cos(TAU * rnd(i + 7919));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const PAL = ['#a85856', '#955251', '#b0605d', '#8a4745', '#9f5a57', '#a35553', '#9a504e', '#b26462', '#8f4b49', '#a65c59', '#ac605d', '#985250']; // Marsala (#955251) and close shades of it
+  const SEL = '#fff0c0', MATCH = '#c6ff6b', HUB = '#5fe8ff'; // blocks are cool cyan so they stand out from the hot orange strokes
+  const haloSpr = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(95,232,255,.85)'); g.addColorStop(0.45, 'rgba(95,232,255,.25)'); g.addColorStop(1, 'rgba(95,232,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
+  const v3 = {nrm: v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; },
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]};
+
+  // ---------- topics inside a block: found from the words of the skills themselves ----------
+  const STOP = new Set(`the and for with that this from your you are use used using when into can will have has not but all any out via per its their them they these those such also more most other than then only over under about after before between within without while which what where who whom how why each both either neither been being were was does did done make makes made get gets set sets one two new etc skill skills agent agents claude code user users file files tool tools based provide provides ensure allows allow like just need needs want wants help helps create creates build builds run runs work works task tasks case cases should would could must may might workflow workflows project projects asks says reads against first existing through current start across time check triggers trigger state perspective upload three multi source token metadata text read says note include analyze real cover change generate`.split(/\s+/));
+  const stem = w => { // write/writing and deploy/deployment must land on one key
+    if (w.length > 4 && /s$/.test(w) && !/(ss|is|us)$/.test(w)) w = w.slice(0, -1);
+    if (w.length > 5) w = w.replace(/(ing|ed|ment)$/, '');
+    return w.length > 3 ? w.replace(/e$/, '') : w;
+  };
+  const STOPS = new Set([...STOP].map(stem));
+  const toks = s => { // stem -> original word, per skill
+    const m = new Map(), words = (s.name.replace(/[-_]/g, ' ') + ' ' + s.description).toLowerCase().match(/[a-z][a-z0-9]{3,}/g) || [];
+    for (const w of words) if (!STOP.has(w)) { const k = stem(w); if (!STOPS.has(k) && !m.has(k)) m.set(k, w); }
+    return m;
+  };
+  function subtopics(list) { // greedy cover: the word that explains most of the still-unplaced skills becomes a topic
+    const sets = list.map(toks), df = new Map(), forms = new Map();
+    sets.forEach(S => S.forEach((w, k) => { df.set(k, (df.get(k) || 0) + 1); const f = forms.get(k) || new Map(); f.set(w, (f.get(w) || 0) + 1); forms.set(k, f); }));
+    const maxDf = 0.55 * list.length, minDf = Math.max(4, Math.round(0.02 * list.length));
+    const cand = [...df].filter(([, n]) => n >= minDf && n <= maxDf).map(([k]) => k);
+    const left = new Set(list.keys()), used = new Set(), groups = [];
+    while (groups.length < 11 && left.size) {
+      let best = null, bc = 0;
+      for (const k of cand) { if (used.has(k)) continue; let c = 0; for (const i of left) if (sets[i].has(k)) c++; if (c > bc) { bc = c; best = k; } }
+      if (!best || bc < minDf) break;
+      used.add(best);
+      const name = [...forms.get(best)].sort((a, b) => b[1] - a[1])[0][0], g = {key: best, name: cap(name), list: []};
+      for (const i of [...left]) if (sets[i].has(best)) { g.list.push(list[i]); left.delete(i); }
+      groups.push(g);
+    }
+    groups.sort((a, b) => b.list.length - a.list.length);
+    if (left.size) groups.push({key: '·', name: 'Misc', list: [...left].map(i => list[i])});
+    return groups;
+  }
+
+  // ---------- geometry: a galaxy in the xz plane; every block is a star cluster on one of three spiral arms ----------
+  const TILT = 0.95, clampP = p => clamp(p, 0.25, 1.45); // the disk is seen from above and never flips over
+  const arm = (i, r) => i * TAU / 3 + r * 2.7; // angle of spiral arm i at radius r
+  const nodes = skills.map(s => ({...s, hay: (s.name + ' ' + s.description + ' ' + s.repo + ' ' + s.license).toLowerCase(), sub: ''}));
+  const byCat = Object.fromEntries(cats.map(c => [c, nodes.filter(n => n.category === c).sort((a, b) => a.repo.localeCompare(b.repo))]));
+
+  function makeScene(groups, seed) {
+    const hubs = [], items = [];
+    groups.forEach((g, gi) => {
+      const rad = 0.34 + Math.floor(gi / 3) * 0.23 + (gi % 3) * 0.05, ang = arm(gi % 3, rad), v = [Math.cos(ang) * rad, 0, Math.sin(ang) * rad];
+      const sig = Math.min(0.14, 0.07 + 0.001 * Math.sqrt(g.list.length));
+      hubs.push({gi, name: g.name, count: g.list.length, v, sx: 0, sy: 0, sz: 0, lx: 0, ly: 0, lw: 0});
+      g.list.forEach((n, k) => {
+        const s0 = seed + gi * 100000 + k * 7, g1 = clamp(gauss(s0), -2.3, 2.3), g2 = clamp(gauss(s0 + 3), -2.3, 2.3);
+        const r = Math.max(0.08, rad + g1 * sig * 1.5), a = arm(gi % 3, r) + g2 * sig * 0.9 / Math.max(0.5, r); // stretched along its arm
+        items.push({n, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.035 * (1.5 - Math.min(1.2, r)), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
+      });
+    });
+    return {hubs, items};
+  }
+  const rootScene = makeScene(cats.map(c => ({name: c, list: byCat[c]})), 0);
+  const catScenes = {};
+  const getCatScene = c => catScenes[c] || (catScenes[c] = (() => {
+    const groups = subtopics(byCat[c]);
+    groups.forEach(g => g.list.forEach(n => { n.sub = g.name; }));
+    return makeScene(groups, 5e7 + cats.indexOf(c) * 1e6);
+  })());
+
+  // dust: faint stars that draw the arms between the clusters
+  const dust = Array.from({length: 2200}, (_, i) => {
+    const r = 0.1 + 1.15 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * 0.22;
+    return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.025, Math.sin(a) * r];
+  });
+
+  // ---------- header ----------
+  const repos = [...d3.rollup(skills, v => v[0].stars, s => s.repo)];
+  const totalStars = d3.sum(repos, r => r[1]), licensed = skills.filter(clear).length;
+  document.getElementById('brandSub').textContent = `${skills.length} SKILLS · ${repos.length} REPOS`;
+  document.getElementById('stats').innerHTML = [['repos', repos.length], ['stars', fmt(totalStars)], ['skills', skills.length], ['blocks', cats.length], ['licensed', Math.round(licensed / skills.length * 100) + '%']].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
+  const q = document.getElementById('q'), lic = document.getElementById('lic');
+  const fcat = document.getElementById('fcat'), fstars = document.getElementById('fstars'), fupd = document.getElementById('fupd');
+  cats.forEach(c => fcat.add(new Option(c, c)));
+
+  // ---------- state ----------
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d'), tip = document.getElementById('tip'), dpr = Math.min(1.5, devicePixelRatio || 1);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.getElementById('stage');
+  let W = 800, H = 500, yaw = 0.6, pitch = TILT, vyaw = 0, vpitch = 0, zoom = 1, zoomT = 1, tYaw = null, tPitch = null, fade = 1, autoDir = 1, uz = 1, panX = 0, panY = 0; // uz, pan: the user's own zoom. autoDir: the direction the sphere idles in, taken from the last flick
+  let scene = rootScene, cat = null, sel = null, hoverItem = null, hoverG = -1, picked = null, drag = null, pending = null, cx = 0, cy = 0, Rpx = 300;
+  const filtering = () => q.value.trim() || lic.value || fstars.value || fupd.value || (!cat && fcat.value); // the block filter belongs to the outer sphere
+  // ---------- WebGL layer: background, disk glow and every star. Positions live on the GPU, so turning costs nothing in JS ----------
+  const glc = document.getElementById('g'), gl = glc.getContext('webgl', {antialias: false});
+  if (!gl) return fail('This browser cannot draw the galaxy: WebGL is off or not supported.');
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  let starProg, bgProg, starBuf, quadBuf, starCount = 0;
+  function program(vs, fs) {
+    const pr = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(type); gl.shaderSource(sh, 'precision highp float;\n' + src); gl.compileShader(sh); gl.attachShader(pr, sh);
+    }
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(pr));
+    return pr;
+  }
+  function initGL() {
+    // kind 0: a skill, sized and faded by depth; 1: fixed size (dust, filtered-out); 2: white spark, near side only
+    starProg = program(`
+      attribute vec3 p, c; attribute vec3 m; // m = size, alpha, kind
+      uniform vec2 res, center; uniform vec4 rot; uniform float Rpx, grow, fade, dpr;
+      varying vec4 col;
+      void main() {
+        float x1 = p.x * rot.x + p.z * rot.y, z1 = -p.x * rot.y + p.z * rot.x;
+        float ry = p.y * rot.z - z1 * rot.w, rz = p.y * rot.w + z1 * rot.z;
+        vec2 s = center + vec2(x1, ry) * (3.0 / (3.0 + rz)) * Rpx;
+        gl_Position = vec4(s.x / res.x * 2.0 - 1.0, 1.0 - s.y / res.y * 2.0, 0.0, 1.0);
+        float db = clamp(floor((rz + 1.0) * 3.0), 0.0, 5.0), rad = m.x, a = m.y;
+        if (m.z < 0.5) { rad *= (3.0 - 0.36 * db) * grow; a *= 1.0 - 0.144 * db; }
+        if (m.z > 1.5) { rad *= grow; if (rz >= 0.3) a = 0.0; }
+        gl_PointSize = rad * 2.0 * dpr;
+        col = vec4(c, a * fade);
+      }`, `
+      varying vec4 col;
+      void main() {
+        float d = length(gl_PointCoord - 0.5) * 2.0, a = col.a * (1.0 - smoothstep(0.75, 1.0, d));
+        gl_FragColor = vec4(col.rgb * a, a);
+      }`);
+    bgProg = program(`attribute vec2 q; void main() { gl_Position = vec4(q, 0.0, 1.0); }`, `
+      uniform vec2 res, center; uniform float R, sq, fade, dpr;
+      void main() {
+        vec2 p = vec2(gl_FragCoord.x / dpr, res.y - gl_FragCoord.y / dpr);
+        float t = clamp(length(p - res * 0.5) / (max(res.x, res.y) * 0.7), 0.0, 1.0);
+        vec3 col = t < 0.45 ? mix(vec3(13, 10, 14), vec3(5, 3, 6), t / 0.45) / 255.0 : mix(vec3(5, 3, 6), vec3(1, 1, 3), (t - 0.45) / 0.55) / 255.0;
+        float d = length((p - center) / vec2(R, R * sq));
+        vec4 glow = d < 0.7 ? mix(vec4(149, 82, 81, 76), vec4(120, 60, 60, 36), d / 0.7) : mix(vec4(120, 60, 60, 36), vec4(90, 40, 40, 0), clamp((d - 0.7) / 0.3, 0.0, 1.0));
+        gl_FragColor = vec4(col + glow.rgb / 255.0 * glow.a / 255.0 * fade, 1.0);
+      }`);
+    starBuf = gl.createBuffer(); quadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  }
+  function loadStars() { // colours and visibility change only with a filter or a new scene
+    const filt = !!filtering(), sparks = [], a = [];
+    const add = (x, y, z, c, size, alpha, kind) => a.push(x, y, z, c[0], c[1], c[2], size, alpha, kind);
+    const dustC = rgb('#c9928d'), white = rgb('#ffe3de'), hidden = rgb('#b06965'), pal = PAL.map(rgb), selC = rgb(SEL), matchC = rgb(MATCH);
+    for (const d of dust) add(d[0], d[1], d[2], dustC, 0.65, 0.3, 1);
+    for (const it of scene.items) {
+      if (!it.vis) { add(it.x, it.y, it.z, hidden, 0.8, 0.12, 1); continue; }
+      const c = filt ? matchC : sel === it.g ? selC : pal[it.g % 12];
+      add(it.x, it.y, it.z, c, filt || sel === it.g ? 1.35 : 1, 1, 0);
+      if (it.spark) sparks.push(it);
+    }
+    for (const it of sparks) add(it.x, it.y, it.z, white, 1.8, 0.95, 2);
+    starCount = a.length / 9;
+    gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW);
+  }
+  function drawStars(grow) {
+    gl.viewport(0, 0, glc.width, glc.height);
+    const use = (pr, uniforms, buf, attribs, stride) => {
+      gl.useProgram(pr);
+      for (const [k, v] of Object.entries(uniforms)) gl['uniform' + v.length + 'fv'](gl.getUniformLocation(pr, k), v);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      const locs = attribs.map(([k, size, off]) => { const l = gl.getAttribLocation(pr, k); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride, off); return l; });
+      return () => locs.forEach(l => gl.disableVertexAttribArray(l));
+    };
+    gl.disable(gl.BLEND);
+    let done = use(bgProg, {res: [W, H], center: [cx, cy], R: [Rpx * 1.15], sq: [sP], fade: [fade], dpr: [dpr]}, quadBuf, [['q', 2, 0]], 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3); done();
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    done = use(starProg, {res: [W, H], center: [cx, cy], rot: [cY, sY, cP, sP], Rpx: [Rpx], grow: [grow], fade: [fade], dpr: [dpr]}, starBuf, [['p', 3, 0], ['c', 3, 12], ['m', 3, 24]], 36);
+    gl.drawArrays(gl.POINTS, 0, starCount); done();
+  }
+  initGL();
+  glc.addEventListener('webglcontextlost', e => e.preventDefault());
+  glc.addEventListener('webglcontextrestored', () => { initGL(); loadStars(); });
+  const place = it => { rot(it.x, it.y, it.z); const f = D / (D + rz) * Rpx; it.sx = cx + rx * f; it.sy = cy + ry * f; it.sz = rz; }; // screen position, only when something needs it
+
+  function refreshVis() { // the filter runs once per change, never per frame
+    const l = lic.value, t = q.value.trim().toLowerCase();
+    const stars = +fstars.value, since = fupd.value ? new Date(Date.now() - fupd.value * 864e5).toISOString() : '';
+    let nv = 0;
+    for (const h of scene.hubs) h.m = 0;
+    for (const it of scene.items) {
+      const n = it.n;
+      let v = sel === null || it.g === sel;
+      if (v && l === 'ok' && !clear(n)) v = false;
+      if (v && l === 'unclear' && clear(n)) v = false;
+      if (v && l && l !== 'ok' && l !== 'unclear' && n.license !== l) v = false;
+      if (v && t && !n.hay.includes(t)) v = false;
+      if (v && (n.stars < stars || (since && !(n.updated >= since)))) v = false;
+      if (v && !cat && fcat.value && n.category !== fcat.value) v = false;
+      it.vis = v; if (v) { nv++; scene.hubs[it.g].m++; }
+    }
+    const filt = !!filtering(); // a block with no match goes dark
+    for (const h of scene.hubs) h.off = filt && !h.m;
+    for (const b of document.querySelectorAll('#legend button')) b.classList.toggle('off', !!scene.hubs[b.dataset.g]?.off);
+    loadStars();
+    document.getElementById('count').textContent = `${nv} / ${scene.items.length} skills`;
+    nvVis = nv;
+    document.getElementById('mode').textContent = cat ? `block · ${cat}${sel !== null ? ' · ' + scene.hubs[sel].name : ''}` : 'core online';
+    if (typeof viewChanged === 'function') viewChanged();
+  }
+
+  // ---------- 3D ----------
+  let cY = 1, sY = 0, cP = 1, sP = 0, rx = 0, ry = 0, rz = 0;
+  const D = 3;
+  function rot(x, y, z) { const x1 = x * cY + z * sY, z1 = -x * sY + z * cY; rx = x1; ry = y * cP - z1 * sP; rz = y * sP + z1 * cP; }
+  const proj = (x, y, z) => { rot(x, y, z); const f = D / (D + rz) * Rpx; return [cx + rx * f, cy + ry * f, rz]; };
+  const hex = (x, y, r) => { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5236; k ? ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); };
+
+  function draw(t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    const base = Math.min(W * 0.31, H * 0.37); // the sphere fits its panel; rings and arcs may run past the edge and are clipped
+    cx = W / 2 + panX; cy = H * 0.45 + panY; Rpx = base * zoom * uz;
+    cY = Math.cos(yaw); sY = Math.sin(yaw); cP = Math.cos(pitch); sP = Math.sin(pitch);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const filt = !!filtering(), hubs = scene.hubs, boost = scene === rootScene ? 1 : Math.max(1, Math.min(2.4, Math.sqrt(2600 / scene.items.length)) / zoom); // a smaller block gets longer, bolder strokes; less while zoomed in
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (cat) { // thin lines: the block at the centre is connected to each of its topics
+      ctx.globalCompositeOperation = 'lighter'; ctx.setLineDash([2, 6]); ctx.lineDashOffset = -t * 0.01;
+      const c0 = proj(0, 0, 0);
+      for (const h of hubs) {
+        const p = proj(h.v[0], h.v[1], h.v[2]), on = h.gi === sel;
+        ctx.strokeStyle = on ? '#e6b8b3' : '#c97b78'; ctx.lineWidth = on ? 0.9 : 0.6; // barely visible hairlines in the colour of the sphere
+        ctx.globalAlpha = clamp(0.3 - (p[2] + 1) * 0.08, 0.07, 0.3) * (on ? 1.5 : sel !== null ? 0.5 : 1) * fade;
+        ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    }
+    drawStars(Math.min(1.8, 0.4 + boost * 0.6) * Math.sqrt(uz)); // dots of a small block are drawn larger
+    ctx.globalCompositeOperation = 'source-over';
+
+    if (cat && sel !== null) { // the focused topic is tied to each of its skills
+      const h = hubs[sel], hp = proj(h.v[0], h.v[1], h.v[2]);
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#e6b8b3'; ctx.globalAlpha = 0.16 * fade; ctx.lineWidth = 0.5; ctx.beginPath();
+      for (const it of scene.items) if (it.g === sel && it.vis) { place(it); ctx.moveTo(it.sx, it.sy); ctx.lineTo(hp[0], hp[1]); }
+      ctx.stroke();
+    }
+    // core: white-hot centre with gyroscope rings
+    ctx.globalCompositeOperation = 'lighter';
+    const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rpx * 0.38);
+    cg.addColorStop(0, 'rgba(255,226,222,.9)'); cg.addColorStop(0.22, 'rgba(190,100,96,.5)'); cg.addColorStop(1, 'rgba(140,50,50,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, Rpx * 0.38, 0, TAU); ctx.fill();
+
+    // blocks: large cyan pods with the skill count inside; the name shows on hover. Big, so they are easy to hit.
+    ctx.globalCompositeOperation = 'source-over';
+    for (const h of hubs) { const p = proj(h.v[0], h.v[1], h.v[2]); h.sx = p[0]; h.sy = p[1]; h.sz = p[2]; }
+    const maxC = Math.max(...hubs.map(h => h.count));
+    ctx.font = 'bold 9px ui-monospace, Menlo, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const order = hubs.slice().sort((a, b) => b.sz - a.sz);
+    for (const h of order) {
+      const on = h.gi === sel, hv = h.gi === hoverG, show = on || hv, dep = D / (D + h.sz);
+      const base = ((cat ? 3.8 : 3.2) + (cat ? 2 : 1.4) * Math.sqrt(h.count / maxC)) * dep; // a small glowing dot at rest
+      const r = show ? Math.max(base * 2, 12 * dep) : base; // under the cursor it opens into a pod that holds the number
+      h.pr = r; h.hr = Math.max(base + 5, 9); // the cursor must actually be on the dot; the area does not change on hover
+      const a = clamp(0.95 - (h.sz + 1) * 0.3, 0.35, 1) * (sel !== null && !on ? 0.55 : 1) * (h.off && !hv ? 0.16 : 1) * fade;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (show ? 0.95 : 0.6);
+      ctx.drawImage(haloSpr, h.sx - r * 2.2, h.sy - r * 2.2, r * 4.4, r * 4.4);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
+      if (show) {
+        ctx.fillStyle = on ? 'rgba(62,24,24,.94)' : 'rgba(2,14,20,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1; ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(h.sx, h.sy, r + 3 * dep, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = a; ctx.fillStyle = on ? SEL : '#e4fcff'; ctx.fillText(String(filt ? h.m : h.count), h.sx, h.sy + 0.5);
+      } else {
+        ctx.fillStyle = HUB; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+    }
+    for (const h of order) if (h.gi === hoverG || h.gi === sel) {
+      const on = h.gi === sel, lx = h.sx, ly = h.sy - h.pr - 18, txt = h.name.toUpperCase(), w = ctx.measureText(txt).width + 20;
+      ctx.globalAlpha = fade; ctx.fillStyle = 'rgba(2,10,14,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = on ? 2 : 1.5;
+      ctx.fillRect(lx - w / 2, ly - 12, w, 24); ctx.strokeRect(lx - w / 2, ly - 12, w, 24);
+      ctx.fillStyle = on ? SEL : '#e4fcff'; ctx.fillText(txt, lx, ly + 0.5);
+      h.lx = lx; h.ly = ly; h.lw = w;
+    }
+    if (cat) { // the block's own name sits at the core, the origin of the lines
+      const txt = cat.toUpperCase(), w = ctx.measureText(txt).width + 20, ly = cy + Rpx * 0.17;
+      ctx.globalAlpha = fade; ctx.fillStyle = 'rgba(8,4,6,.92)'; ctx.strokeStyle = '#c97b78'; ctx.lineWidth = 1.3;
+      ctx.fillRect(cx - w / 2, ly - 11, w, 22); ctx.strokeRect(cx - w / 2, ly - 11, w, 22);
+      ctx.fillStyle = '#ffe3de'; ctx.fillText(txt, cx, ly + 0.5);
+    }
+    ctx.globalAlpha = 1;
+    for (const o of [hoverItem, picked]) if (o && o.n) { place(o); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(o.sx, o.sy, 7, 0, TAU); ctx.stroke(); }
+  }
+
+  // ---------- animation loop: auto-rotation, inertia, eased camera, scene swaps ----------
+  const angDiff = (b, a) => ((b - a + Math.PI) % TAU + TAU) % TAU - Math.PI;
+  const facing = v => [Math.atan2(-v[0], v[2]) + Math.PI, TILT]; // turn the disk so the cluster comes to the near side
+  let last = performance.now(), k = 1, fr = 1;
+  function frame(now) {
+    const dt = Math.min(50, now - last); last = now; k = 1 - Math.exp(-dt / 110); fr = dt / 16.7; // easing depends on time, not on the frame rate
+    if (pending && now >= pending.at) { const fn = pending.fn; pending = null; fn(); }
+    if (!drag) {
+      if (tYaw !== null) { const d = angDiff(tYaw, yaw); yaw += d * k; pitch += (tPitch - pitch) * k; if (Math.abs(d) < 0.003 && Math.abs(tPitch - pitch) < 0.003) tYaw = null; }
+      else { yaw += vyaw * fr; pitch = clampP(pitch + vpitch * fr); vyaw *= Math.pow(0.96, fr); vpitch *= Math.pow(0.96, fr); if (!cat && sel === null && !pending && !reduce && !fcat.value) yaw += autoDir * dt * 0.00009; } // the sphere idles only on the outer level: an open block stays put
+    }
+    zoom += (zoomT - zoom) * k;
+    if (sel !== null && !drag) { // keep the chosen topic in the middle of the view
+      const h = scene.hubs[sel]; rot(h.v[0], h.v[1], h.v[2]); const f = D / (D + rz) * Rpx;
+      panX += (-rx * f - panX) * k; panY += (H * 0.05 - ry * f - panY) * k;
+    } else if (!drag && uz <= 1) { panX -= panX * k; panY -= panY * k; }
+    fade = pending ? clamp((pending.at - now) / pending.dur, 0, 1) : Math.min(1, fade + dt / 450);
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- opening blocks ----------
+  const legend = document.getElementById('legend');
+  function renderLegend() {
+    legend.innerHTML = '';
+    document.getElementById('bTitle').textContent = cat ? 'Topics · ' + cat : 'Blocks';
+    document.getElementById('back').style.display = cat ? 'block' : 'none';
+    document.getElementById('crumb').style.display = cat ? 'flex' : 'none';
+    document.getElementById('crumbT').textContent = 'all blocks · ' + (cat || '');
+    scene.hubs.slice().sort((a, b) => b.count - a.count).forEach(h => {
+      const b = document.createElement('button'), col = HUB;
+      b.dataset.g = h.gi; b.classList.toggle('on', h.gi === sel); b.classList.toggle('off', !!h.off);
+      b.innerHTML = `<i style="background:${col};color:${col}"></i>${esc(h.name)}<em>${h.count}</em>`;
+      b.onclick = () => activate(h.gi);
+      legend.appendChild(b);
+    });
+  }
+  function activate(gi) { // root: open the block; inside a block: bring a topic forward
+    if (pending) return;
+    if (!cat) return openCat(scene.hubs[gi].name);
+    sel = sel === gi ? null : gi;
+    if (sel !== null) pipe(2);
+    if (sel !== null) { [tYaw, tPitch] = facing(scene.hubs[gi].v); zoomT = 1.7; } else zoomT = 1;
+    refreshVis(); renderLegend();
+  }
+  function openCat(c) { // the outer sphere swells and fades while the block turns to face you, then the block's own sphere grows in; the camera only ever moves forward
+    const h = rootScene.hubs.find(h => h.name === c), dur = 560;
+    [tYaw, tPitch] = facing(h.v); zoomT = 1.3;
+    pending = {dur, at: performance.now() + dur, fn: () => {
+      zoomBy(0); cat = c; scene = getCatScene(c); sel = null; picked = null; hoverItem = null; hoverG = -1; tip.style.display = 'none'; showDetail(null);
+      zoom = 0.78; zoomT = 1; fade = 0; tYaw = null; vyaw = vpitch = 0;
+      refreshVis(); renderLegend(); pipe(1);
+    }};
+  }
+  function zoomBy(f, mx, my) { // f = 0 resets; the point under (mx, my) stays where it is
+    const old = uz; uz = f ? clamp(uz * f, 0.6, 6) : 1;
+    const ox = (mx ?? cx) - W / 2, oy = (my ?? cy) - H * 0.45, r = uz / old;
+    panX = uz > 1 ? ox - (ox - panX) * r : 0; panY = uz > 1 ? oy - (oy - panY) * r : 0;
+  }
+  function goRoot() {
+    zoomBy(0);
+    pending = null;
+    if (!cat) { sel = null; zoomT = 1; refreshVis(); renderLegend(); return; }
+    const c = cat, h = rootScene.hubs.find(h => h.name === c);
+    cat = null; scene = rootScene; sel = null; picked = null; showDetail(null);
+    [yaw, pitch] = facing(h.v); tYaw = null; hoverItem = null; hoverG = -1; tip.style.display = 'none'; zoom = 0.78; zoomT = 1; fade = 0;
+    refreshVis(); renderLegend();
+  }
+  document.getElementById('back').onclick = document.getElementById('crumb').onclick = goRoot;
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (e.target && e.target.matches && e.target.matches('input,select')) { e.target.blur(); return; }
+    if (cat && sel !== null) activate(sel); else goRoot();
+  });
+
+  // ---------- interaction ----------
+  // every block around the galaxy can be closed; the rest of the grid closes the gap, one button brings all back
+  const app = document.getElementById('app'), foc = document.getElementById('foc'), side = [...document.querySelectorAll('.panel:not(.p1)')];
+  function layout() {
+    const p1 = document.querySelector('.p1'), grid = document.getElementById('grid');
+    for (const p of [p1, ...side]) p.style.gridColumn = p.style.gridRow = '';
+    grid.style.gridTemplateRows = '';
+    const closed = app.classList.contains('focus') || app.classList.contains('nolg') || side.some(p => p.hidden);
+    foc.textContent = closed ? '⤡ show panels' : '⤢ only galaxy';
+    if (!matchMedia('(min-width:1101px)').matches) return; // the narrow layout flows by itself
+    const open = c => c.map(n => document.querySelector('.p' + n)).filter(p => !p.hidden), right = open([2, 4]), bottom = open([3, 5, 6, 7]);
+    if (!right.length) p1.style.gridColumn = '1 / -1';
+    if (right.length === 1) right[0].style.gridRow = '1 / 3';
+    for (const p of bottom) { p.style.gridColumn = `span ${12 / bottom.length}`; p.style.gridRow = 3; }
+    if (!bottom.length) grid.style.gridTemplateRows = 'minmax(0,1fr) minmax(0,1fr)';
+  }
+  const closer = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.className = cls; b.setAttribute('aria-label', label); b.title = label; b.onclick = fn; return b; };
+  for (const p of side) p.querySelector('.ph').appendChild(closer('Close this block', 'x', () => { p.hidden = true; layout(); }));
+  const lgx = closer('Close the list', 'x', () => { app.classList.add('nolg'); layout(); }); lgx.id = 'lgx';
+  document.querySelector('#lg .lh').appendChild(lgx);
+  foc.onclick = () => {
+    if (foc.textContent.includes('show')) { app.classList.remove('focus', 'nolg'); for (const p of side) p.hidden = false; }
+    else app.classList.add('focus');
+    layout();
+  };
+  addEventListener('resize', layout);
+  layout();
+  document.querySelectorAll('#zm button').forEach(b => { b.onclick = () => zoomBy(+b.dataset.z); });
+  function find(px, py) { // returns {hub} or {item}
+    let bh = null, bd = 1e9;
+    for (const h of scene.hubs) {
+      const d = Math.hypot(h.sx - px, h.sy - py), onLabel = (h.gi === hoverG || h.gi === sel) && Math.abs(h.lx - px) < h.lw / 2 && Math.abs(h.ly - py) < 12;
+      const dd = onLabel ? 0 : d < (h.hr || 20) ? d : 1e9; if (dd < bd) { bh = h; bd = dd; }
+    }
+    if (bh && bd < 1e9) return {hub: bh};
+    let bi = null; bd = 1e9;
+    for (const it of scene.items) { if (!it.vis) continue; place(it); const d = Math.hypot(it.sx - px, it.sy - py); if (d < 7 && d < bd) { bi = it; bd = d; } }
+    if (bi) return {item: bi, hub: scene.hubs[bi.g]};
+    return {};
+  }
+  const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), ...loc(e)); }, {passive: false}); // ctrlKey = trackpad pinch
+  cv.addEventListener('pointerdown', e => { vyaw = vpitch = 0; drag = {x: e.clientX, y: e.clientY, moved: 0, t: performance.now()}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); tYaw = null; });
+  cv.addEventListener('pointermove', e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+      // the surface under the cursor follows the cursor; the speed of the hand becomes the inertia
+      const now = performance.now(), dtm = Math.max(1, now - drag.t); drag.t = now;
+      yaw -= dx * 0.006; pitch = clampP(pitch + dy * 0.006);
+      vyaw = vyaw * 0.5 + (-dx * 0.006 / dtm * 16.7) * 0.5; vpitch = vpitch * 0.5 + (dy * 0.006 / dtm * 16.7) * 0.5;
+      tip.style.display = 'none'; return;
+    }
+    const r = find(...loc(e));
+    hoverItem = r.item || null; hoverG = r.hub && !r.item ? r.hub.gi : -1; // only a block under the cursor lights up, never its neighbours
+    cv.style.cursor = r.hub || r.item ? 'pointer' : 'grab';
+    if (r.item) {
+      tip.style.display = 'block'; tip.innerHTML = `${esc(r.item.n.name)}<small>${esc(r.item.n.repo)} · ${esc(r.item.n.category)}</small>`;
+      tip.style.left = Math.min(e.clientX + 14, innerWidth - 280) + 'px'; tip.style.top = e.clientY + 14 + 'px';
+    } else tip.style.display = 'none';
+  });
+  cv.addEventListener('pointerup', e => {
+    const moved = drag ? drag.moved : 99, held = drag ? performance.now() - drag.t : 0; drag = null; cv.classList.remove('drag');
+    if (moved > 5) { // a flick keeps spinning the same way; holding still before letting go stops it
+      pipe(0);
+      if (held > 90) vyaw = vpitch = 0;
+      else if (Math.abs(vyaw) > 0.004) autoDir = Math.sign(vyaw);
+      return;
+    }
+    if (pending) return;
+    const r = find(...loc(e));
+    if (!cat) { if (r.hub && !r.soft) activate(r.hub.gi); return; } // outer sphere: a click on a pod or a skill opens that block; empty space does nothing
+    if (r.item && r.item.vis) { picked = r.item; showDetail(r.item.n); return; } // inside a block: skills open their card
+    if (r.hub && !r.soft) activate(r.hub.gi);
+  });
+  cv.addEventListener('pointerleave', () => { hoverItem = null; hoverG = -1; tip.style.display = 'none'; });
+
+  // ================= dashboard panels (everything outside the sphere) =================
+  const $ = id => document.getElementById(id);
+  const PCOL = {map: '#d98b6a', repos: '#6fa8dc', md: '#7fc29b', dial: '#d96ba0', chart: '#9a85ff', card: '#5fd0c8'};
+
+  // ---- 04: pipeline. Every step ticks by itself when you really do it. ----
+  const STEPS = ['drag the galaxy', 'open a block', 'pick a topic', 'inspect a skill', 'filter by licence', 'open the repo'];
+  const done = new Set();
+  function renderPipe() {
+    $('pipe').innerHTML = STEPS.map((s, i) => `<div class="pst${done.has(i) ? ' ok' : ''}" style="--pc:${PCOL.md}"><i>${done.has(i) ? '✓' : ''}</i>${s}</div>`).join('');
+    const pct = Math.round(done.size / STEPS.length * 100);
+    $('pct').textContent = pct + '%'; $('pbar').style.width = pct + '%';
+  }
+  function pipe(i) { if (!done.has(i)) { done.add(i); renderPipe(); } }
+
+  // ---- 04 + 07: the skill under inspection (clicked skill, otherwise the most-starred skill in view) ----
+  let typeTimer = null;
+  const topOfView = () => { let best = null; for (const it of scene.items) if (it.vis && (!best || it.n.stars > best.n.stars)) best = it; return best && best.n; };
+  function wrapText(t, w) { const out = []; let line = ''; for (const word of String(t).split(/\s+/)) { if ((line + ' ' + word).trim().length > w) { if (line) out.push(line); line = word; } else line = (line + ' ' + word).trim(); } if (line) out.push(line); return out; }
+  function mdLines(n) {
+    const L = [['---', 'c'], ['name: ' + n.name, 'k']];
+    const d = wrapText(n.description, 46), cut = d.slice(0, 5);
+    cut.forEach((l, i) => L.push([(i ? '  ' : 'description: ') + l + (i === 4 && d.length > 5 ? '…' : ''), i ? '' : 'k']));
+    L.push(['license: ' + (n.license || 'none'), 'k'], ['repo: ' + n.repo, 'k'], ['stars: ' + fmt(n.stars), 'k'], ['block: ' + n.category, 'k']);
+    if (n.sub) L.push(['topic: ' + n.sub, 'k']);
+    L.push(['---', 'c']);
+    return L;
+  }
+  const paintLine = (l, shown) => l[1] === 'c' ? `<span class="c">${esc(shown)}</span>` : l[1] === 'k' ? esc(shown).replace(/^(\w+:)/, '<span class="k">$1</span>') : esc(shown);
+  function renderMd(n, animate) {
+    clearInterval(typeTimer);
+    if (!n) { $('md').innerHTML = '<div class="ln"><i>1</i><span>nothing in view</span></div>'; $('mdName').textContent = ''; return; }
+    const lines = mdLines(n), total = lines.reduce((a, l) => a + l[0].length + 1, 0);
+    $('mdName').textContent = `skills/${n.name}/SKILL.md`;
+    let i = animate ? 0 : total;
+    const paint = () => {
+      let left = i, html = '';
+      lines.forEach((l, k) => {
+        if (k && left <= 0) return;
+        const take = Math.max(0, Math.min(l[0].length, left)), typing = animate && i < total && left > 0 && left <= l[0].length;
+        html += `<div class="ln${typing ? ' cur' : ''}"><i>${k + 1}</i><span>${paintLine(l, l[0].slice(0, take))}${typing ? '▌' : ''}</span></div>`;
+        left -= l[0].length + 1;
+      });
+      $('md').innerHTML = html;
+    };
+    paint();
+    if (animate) typeTimer = setInterval(() => { i += 4; paint(); if (i >= total) clearInterval(typeTimer); }, 16);
+  }
+  function renderCard(n, picked) {
+    $('h7s').textContent = picked ? '● PICKED' : '● PREVIEW';
+    if (!n) { $('card').innerHTML = '<div class="hint">nothing in view</div>'; return; }
+    const bad = !clear(n), row = (lab, col, val, cls = '') => `<div class="crow ${cls}"><span class="lab" style="background:${col}">${lab}</span><span class="val${bad && lab === 'licence' ? ' warn' : ''}">${val}</span></div>`;
+    $('card').innerHTML = row('name', '#e8c26a', esc(n.name)) + row('block', '#d98b6a', esc(n.category)) + (n.sub ? row('topic', '#7fc29b', esc(n.sub)) : '') +
+      row('licence', '#6fa8dc', bad ? esc(n.license || 'none') + ' — check before reuse' : esc(n.license)) + row('stars', '#d96ba0', '★ ' + n.stars.toLocaleString() + ' (repo)') +
+      row('updated', '#9a85ff', esc((n.updated || '').slice(0, 10) || '—')) + row('about', '#5fd0c8', esc(n.description), 'long') +
+      row('repo', '#e8c26a', `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" id="repoLink">${esc(n.repo)} ↗</a>`);
+    const a = $('repoLink'); if (a) a.onclick = () => pipe(5);
+  }
+  function showCurrent(n, animate, isPicked) { renderCard(n, isPicked); renderMd(n, animate); }
+  function showDetail(n) { // called with the clicked skill; with null the panels fall back to the top skill of the view
+    if (n) { pipe(3); showCurrent(n, true, true); } else showCurrent(topOfView(), false, false);
+  }
+
+  // ---- 02: map of blocks (or topics, once a block is open) ----
+  function renderMap() {
+    const hubs = scene.hubs, n = hubs.length;
+    // two rings keep the labels apart: odd blocks on the inner ellipse, even blocks on the outer one
+    const outerN = Math.ceil(n / 2), innerN = n - outerN;
+    const pos = hubs.map((h, i) => { const outer = i % 2 === 0, k = Math.floor(i / 2), cnt = outer ? outerN : innerN, a = (k + (outer ? 0 : 0.5)) / cnt * TAU - Math.PI / 2 + (rnd(i + 31) - 0.5) * 0.12;
+      return outer ? [50 + Math.cos(a) * 39, 50 + Math.sin(a) * 36] : [50 + Math.cos(a) * 21, 50 + Math.sin(a) * 19]; });
+    $('h2s').textContent = cat ? `topics of ${cat}` : 'click a block';
+    $('map').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pos.map(([x, y], i) => `<line x1="50" y1="50" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="${hubs[i].gi === sel ? 'on' : ''}"/>`).join('')}</svg>` +
+      `<div class="cnode">${esc(cat || 'skillgalaxy')}<small>${nvVis} in view</small></div>` +
+      hubs.map((h, i) => `<div class="blk${h.gi === sel ? ' on' : ''}${h.off ? ' off' : ''}" data-g="${h.gi}" style="left:${pos[i][0].toFixed(1)}%;top:${pos[i][1].toFixed(1)}%;--bc:${PAL[h.gi % 12]}"><b>${esc(h.name)}</b><small>${h.count} skills</small></div>`).join('');
+    $('map').querySelectorAll('.blk').forEach(el => { const g = +el.dataset.g; el.onclick = () => activate(g); el.onmouseenter = () => { hoverG = g; }; el.onmouseleave = () => { hoverG = -1; }; });
+  }
+
+  // ---- 03: top repos, sortable, click filters the sphere ----
+  const repoCount = d3.rollup(nodes, v => ({n: v.length, stars: v[0].stars}), n => n.repo);
+  const repoAll = [...repoCount];
+  let repoSort = 'skills';
+  function renderRepos() {
+    const rows = repoAll.slice().sort((a, b) => repoSort === 'stars' ? b[1].stars - a[1].stars : b[1].n - a[1].n).slice(0, 12);
+    const key = r => repoSort === 'stars' ? r[1].stars : r[1].n, max = key(rows[0]);
+    $('sortBtn').textContent = `sort: ${repoSort} ▾`;
+    $('repos').innerHTML = rows.map(([r, v], i) => `<div class="rrow${q.value.trim() === r ? ' on' : ''}" data-i="${i}" title="${esc(r)} · ${v.n} skills · ★ ${fmt(v.stars)}"><span>${esc(r)}</span><div class="rbar"><i style="width:${Math.max(4, key([r, v]) / max * 100)}%"></i></div><b>${repoSort === 'stars' ? fmt(v.stars) : v.n}</b></div>`).join('');
+    $('repos').querySelectorAll('.rrow').forEach(el => el.onclick = () => { const r = rows[el.dataset.i][0]; q.value = q.value.trim() === r ? '' : r; refreshVis(); });
+  }
+  $('sortBtn').onclick = () => { repoSort = repoSort === 'skills' ? 'stars' : 'skills'; renderRepos(); };
+
+  // ---- 05: licence dial: radial bars, the number in the middle counts what is in view ----
+  let dShow = 0, dTo = 0, dRun = false;
+  function dStep() {
+    dShow += (dTo - dShow) * 0.16; if (Math.abs(dTo - dShow) < 0.5) dShow = dTo;
+    const el = $('dialNum'); if (el) el.textContent = Math.round(dShow);
+    if (dShow !== dTo) requestAnimationFrame(dStep); else dRun = false;
+  }
+  function renderDial() {
+    const m = new Map(); let total = 0;
+    for (const it of scene.items) if (it.vis) { const k = clear(it.n) ? it.n.license : 'unclear'; m.set(k, (m.get(k) || 0) + 1); total++; }
+    let rows = [...m].sort((a, b) => b[1] - a[1]);
+    if (rows.length > 8) rows = rows.slice(0, 7).concat([['other', rows.slice(7).reduce((a, r) => a + r[1], 0)]]);
+    const k = Math.max(1, rows.length), max = Math.max(1, ...rows.map(r => r[1])), r0 = 24, C = [130, 78];
+    $('h5s').textContent = `${total} skills`;
+    const bars = rows.map(([name, c], i) => {
+      const a = (-90 + i * 360 / k) * Math.PI / 180, len = 7 + 30 * Math.sqrt(c / max), cs = Math.cos(a), sn = Math.sin(a), x1 = C[0] + cs * r0, y1 = C[1] + sn * r0, x2 = C[0] + cs * (r0 + len), y2 = C[1] + sn * (r0 + len);
+      const tx = C[0] + cs * (r0 + len + 6), ty = C[1] + sn * (r0 + len + 6), anchor = cs > 0.25 ? 'start' : cs < -0.25 ? 'end' : 'middle';
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${name === 'unclear' ? '#e6c65a' : '#d96ba0'}" stroke-width="6" stroke-linecap="butt"/><text x="${tx.toFixed(1)}" y="${(ty + 2.5).toFixed(1)}" text-anchor="${anchor}" font-size="7.5" fill="#d8b0ab">${esc(name)} ${c}</text>`;
+    }).join('');
+    $('dial').innerHTML = `<svg class="dial" viewBox="0 0 260 156" preserveAspectRatio="xMidYMid meet" aria-label="Licences of the skills in view"><circle cx="${C[0]}" cy="${C[1]}" r="${r0 - 4}" fill="none" stroke="rgba(217,107,160,.35)" stroke-dasharray="1 3"/>${bars}` +
+      `<text id="dialNum" x="${C[0]}" y="${C[1] + 2}" text-anchor="middle" font-size="17" fill="#ffe3de">${Math.round(dShow)}</text><text x="${C[0]}" y="${C[1] + 11}" text-anchor="middle" font-size="5.5" fill="#a58583" letter-spacing="1">SKILLS</text></svg>`;
+    dTo = total; if (!dRun) { dRun = true; requestAnimationFrame(dStep); }
+  }
+
+  // ---- 06: chart of the groups in view, four ways to draw it ----
+  let chartType = 'bar';
+  $('tabs').innerHTML = ['bar', 'line', 'area', 'pie'].map(t => `<button type="button" data-t="${t}">${t}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { chartType = b.dataset.t; renderChart(); });
+  function renderChart() {
+    $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === chartType));
+    const data = scene.hubs.map(h => filtering() ? {...h, count: h.m} : h).sort((a, b) => b.count - a.count).slice(0, 8), n = data.length, max = Math.max(1, ...data.map(d => d.count));
+    const col = d => d.gi === sel ? '#fff0c0' : '#9a85ff', bw = 300 / n;
+    let svg = '';
+    if (chartType === 'bar') svg = data.map((d, i) => { const h = d.count / max * 74; return `<rect data-g="${d.gi}" x="${(i * bw + 5).toFixed(1)}" y="${(88 - h).toFixed(1)}" width="${(bw - 10).toFixed(1)}" height="${h.toFixed(1)}" fill="${col(d)}"><title>${esc(d.name)}: ${d.count}</title></rect><text x="${(i * bw + bw / 2).toFixed(1)}" y="${(84 - h).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="#d9c9ff">${d.count}</text><text x="${(i * bw + bw / 2).toFixed(1)}" y="98" text-anchor="middle" font-size="6" fill="#a58583">${esc(d.name.slice(0, 9))}</text>`; }).join('');
+    else if (chartType === 'line' || chartType === 'area') {
+      const pts = data.map((d, i) => [(i + 0.5) * bw, 86 - d.count / max * 72]), line = pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+      svg = (chartType === 'area' ? `<polygon points="${(0.5 * bw).toFixed(1)},86 ${line} ${((n - 0.5) * bw).toFixed(1)},86" fill="rgba(154,133,255,.28)"/>` : '') + `<polyline points="${line}" fill="none" stroke="#9a85ff" stroke-width="1.6"/>` +
+        data.map((d, i) => `<circle data-g="${d.gi}" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="${col(d)}"><title>${esc(d.name)}: ${d.count}</title></circle><text x="${pts[i][0].toFixed(1)}" y="98" text-anchor="middle" font-size="6" fill="#a58583">${esc(d.name.slice(0, 9))}</text>`).join('');
+    } else {
+      const sum = data.reduce((a, d) => a + d.count, 0) || 1; let a0 = -Math.PI / 2;
+      const sl = data.map((d, i) => { const a1 = a0 + d.count / sum * TAU, large = a1 - a0 > Math.PI ? 1 : 0, p = (a, r) => `${(70 + Math.cos(a) * r).toFixed(1)},${(50 + Math.sin(a) * r).toFixed(1)}`;
+        const path = `<path data-g="${d.gi}" d="M70,50 L${p(a0, 44)} A44,44 0 ${large} 1 ${p(a1, 44)} Z" fill="${d.gi === sel ? '#fff0c0' : PAL[d.gi % 12]}" stroke="#08040a" stroke-width="1"><title>${esc(d.name)}: ${d.count}</title></path>`; a0 = a1; return path; }).join('');
+      svg = sl + data.slice(0, 7).map((d, i) => `<g data-g="${d.gi}"><rect x="140" y="${8 + i * 13}" width="6" height="6" fill="${d.gi === sel ? '#fff0c0' : PAL[d.gi % 12]}"/><text x="151" y="${13.5 + i * 13}" font-size="7" fill="#d9c9ff">${esc(d.name.slice(0, 20))} ${d.count}</text></g>`).join('');
+    }
+    $('chart').innerHTML = `<svg class="chart" viewBox="0 0 300 104" preserveAspectRatio="xMidYMid meet" aria-label="Skills per group in view">${svg}</svg>`;
+    $('chart').querySelectorAll('[data-g]').forEach(el => el.onclick = () => activate(+el.dataset.g));
+  }
+
+  // ---- everything follows the sphere: one redraw per change ----
+  let vcQueued = false, nvVis = nodes.length;
+  function viewChanged() {
+    if (vcQueued) return; vcQueued = true;
+    requestAnimationFrame(() => {
+      vcQueued = false;
+      $('h1s').textContent = `★ ${fmt(d3.sum(repos, r => r[1]))}`;
+      renderMap(); renderRepos(); renderDial(); renderChart();
+      if (!picked) showCurrent(topOfView(), false, false);
+    });
+  }
+  window.__viewChanged = viewChanged;
+
+  $('ticker').querySelector('#tk').innerHTML = ([...nodes].sort((a, b) => b.stars - a.stars).slice(0, 70).map(n => `${esc(n.name)} <em>${esc(n.repo)}</em>`).join(' &nbsp;■&nbsp; ') + ' &nbsp;■&nbsp; ').repeat(2);
+  q.oninput = () => { refreshVis(); };
+  lic.onchange = () => { if (lic.value) pipe(4); refreshVis(); };
+  fstars.onchange = fupd.onchange = () => { refreshVis(); };
+  fcat.onchange = () => { // show the whole sphere and turn the chosen block to the front
+    goRoot();
+    const h = rootScene.hubs.find(h => h.name === fcat.value);
+    if (h) [tYaw, tPitch] = facing(h.v);
+  };
+  $('reset').onclick = () => { q.value = ''; lic.value = fcat.value = fstars.value = fupd.value = ''; picked = null; done.clear(); renderPipe(); goRoot(); };
+
+  function resize() { // the sphere fills its panel, whatever size the panel has
+    const r = cv.getBoundingClientRect();
+    W = Math.max(200, r.width); H = Math.max(200, r.height);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    glc.width = cv.width; glc.height = cv.height;
+  }
+  new ResizeObserver(resize).observe(stage);
+  resize(); renderPipe(); refreshVis(); renderLegend();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

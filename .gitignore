@@ -1,0 +1,17 @@
+# publish only the site, the scripts and the current data
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/index.html
+!/site/
+!/scripts/
+!/data/
+/site/assets/
+/site/.gitkeep
+/data/*
+!/data/skills.js
+!/data/skills_raw.jsonl
+!/data/repos.json
+!/data/scanned.json
+__pycache__/

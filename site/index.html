@@ -504,7 +504,7 @@ svg [data-g]{cursor:pointer}
       const r = show ? Math.max(base * 2, 12 * dep) : base; // under the cursor it opens into a pod that holds the number
       h.pr = r; h.hr = Math.max(base + 5, 9); // the cursor must actually be on the dot; the area does not change on hover
       const a = clamp(0.95 - (h.sz + 1) * 0.3, 0.35, 1) * (sel !== null && !on ? 0.55 : 1) * (h.off && !hv ? 0.16 : 1) * fade;
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = show ? Math.max(0.95, a) : a * 0.22;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = show ? Math.max(0.95, a) : a * 0.75;
       ctx.drawImage(haloSpr, h.sx - r * 2.2, h.sy - r * 2.2, r * 4.4, r * 4.4);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
       if (show) {
@@ -513,8 +513,8 @@ svg [data-g]{cursor:pointer}
         ctx.lineWidth = 1; ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(h.sx, h.sy, r + 3 * dep, 0, TAU); ctx.stroke();
         ctx.globalAlpha = a; ctx.fillStyle = on ? SEL : '#f6eaff'; ctx.fillText(String(filt ? h.m : h.count), h.sx, h.sy + 0.5);
       } else {
-        ctx.globalAlpha = Math.min(1, a * 0.95); ctx.fillStyle = HUB; ctx.strokeStyle = 'rgba(3,6,16,.55)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.9; ctx.fillStyle = '#eaddff'; // at rest: a star like the others, no ring
+        ctx.beginPath(); ctx.arc(h.sx, h.sy, r * 0.36, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
       }
     }
     for (const h of order) if (h.gi === hoverG || h.gi === sel) {

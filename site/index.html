@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SkillGalaxy</title>
 <style>
-:root{--lgw:212px;--bg:#010103;--o:#c97b78;--oh:#ffe3de;--cy:#7ff0ff;--line:rgba(201,123,120,.4);--fg:#f4e4e1;--mut:#a58583;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root{--lgw:212px;--bg:#010103;--o:#9e78c9;--oh:#eee0fd;--cy:#7ff0ff;--line:rgba(158,120,201,.4);--fg:#eae1f4;--mut:#9383a5;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:12px/1.45 var(--mono)}
 body{overflow:auto}
@@ -13,13 +13,13 @@ button{font:inherit}
 #app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 28px;gap:10px;height:100vh;min-height:760px;padding:10px;max-width:1900px;margin:0 auto}
 /* ---- header ---- */
 #top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.brand{background:#955251;color:#fff3f0;padding:9px 16px;font-weight:700;letter-spacing:.16em;font-size:15px;white-space:nowrap}
+.brand{background:#715195;color:#f7f1fe;padding:9px 16px;font-weight:700;letter-spacing:.16em;font-size:15px;white-space:nowrap}
 .brand small{display:block;font-size:9px;font-weight:400;letter-spacing:.2em}
 .ttl{min-width:200px}.ttl b{letter-spacing:.12em;font-size:13px}.ttl span{display:block;color:var(--mut);font-size:10px;letter-spacing:.14em}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:260px;max-width:820px}
-.ctl input,.ctl select,.ctl button{background:#0a0507;color:var(--fg);border:1px solid var(--line);padding:7px 10px;border-radius:0;outline:0}
+.ctl input,.ctl select,.ctl button{background:#07050a;color:var(--fg);border:1px solid var(--line);padding:7px 10px;border-radius:0;outline:0}
 .ctl input{flex:1;min-width:120px}.ctl input:focus,.ctl select:focus{border-color:var(--o)}
-.ctl button{cursor:pointer;color:var(--o);letter-spacing:.18em;font-size:10px}.ctl button:hover{background:rgba(201,123,120,.14)}
+.ctl button{cursor:pointer;color:var(--o);letter-spacing:.18em;font-size:10px}.ctl button:hover{background:rgba(158,120,201,.14)}
 .stats{display:flex;gap:22px;margin-left:auto}
 .stats div{text-align:right}.stats small{display:block;color:var(--mut);font-size:9px;letter-spacing:.16em;text-transform:uppercase}.stats b{color:var(--oh);font-size:20px}
 /* ---- grid of panels ---- */
@@ -30,7 +30,7 @@ button{font:inherit}
 .panel::before,.panel::after{content:"";position:absolute;width:10px;height:10px;border:2px solid var(--pc);pointer-events:none;z-index:3}
 .panel::before{top:-2px;left:-2px;border-right:0;border-bottom:0}.panel::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
 .ph{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;flex:none}
-.ph i{font-style:normal;background:var(--pc);color:#1a0a0a;padding:1px 6px;font-weight:700}
+.ph i{font-style:normal;background:var(--pc);color:#110a1a;padding:1px 6px;font-weight:700}
 .ph .pt{font-weight:700;color:var(--oh)}.ph .ps{color:var(--mut);text-transform:none;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis}
 .ph em{font-style:normal;margin-left:auto;color:var(--pc)}.ph u{text-decoration:none;color:var(--pc)}
 .pb{position:relative;flex:1;min-height:0;overflow:hidden}
@@ -40,28 +40,28 @@ button{font:inherit}
 canvas{position:absolute;top:0;bottom:0;left:var(--lgw);width:calc(100% - var(--lgw));height:100%;display:block;touch-action:none;cursor:grab}canvas.drag{cursor:grabbing}
 #lg{position:absolute;left:10px;top:6px;z-index:2;width:196px;max-height:calc(100% - 40px);display:flex;flex-direction:column;background:rgba(8,4,6,.84);border:1px solid var(--line);padding:6px}
 #lg .lh{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:9px;letter-spacing:.2em;text-transform:uppercase;padding:0 4px 4px}
-#back{display:none;background:none;border:1px solid var(--line);color:var(--o);font-size:9px;letter-spacing:.14em;padding:2px 6px;cursor:pointer}#back:hover{background:rgba(201,123,120,.14)}
+#back{display:none;background:none;border:1px solid var(--line);color:var(--o);font-size:9px;letter-spacing:.14em;padding:2px 6px;cursor:pointer}#back:hover{background:rgba(158,120,201,.14)}
 #legend{overflow:auto;scrollbar-width:thin}
 #legend button{display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;color:var(--fg);font:inherit;font-size:11px;padding:2px 4px;cursor:pointer;text-align:left}
-#legend button:hover,#legend button.on{background:rgba(201,123,120,.16);color:var(--oh)}
+#legend button:hover,#legend button.on{background:rgba(158,120,201,.16);color:var(--oh)}
 #legend button.off,.blk.off{opacity:.3}
 #zm{position:absolute;left:calc(var(--lgw) + 10px);bottom:8px;z-index:2;display:flex;gap:4px}
-#zm button{min-width:30px;height:28px;background:rgba(8,4,6,.92);border:1px solid var(--o);color:var(--oh);font:inherit;cursor:pointer}#zm button:hover{background:rgba(201,123,120,.2)}
+#zm button{min-width:30px;height:28px;background:rgba(8,4,6,.92);border:1px solid var(--o);color:var(--oh);font:inherit;cursor:pointer}#zm button:hover{background:rgba(158,120,201,.2)}
 #legend i{width:8px;height:8px;flex:none;box-shadow:0 0 8px currentColor}#legend em{margin-left:auto;color:var(--o);font-style:normal}
 #crumb{position:absolute;left:calc(50% + var(--lgw) / 2);top:8px;transform:translateX(-50%);z-index:2;display:none;align-items:center;gap:10px;background:rgba(8,4,6,.92);border:1px solid var(--o);padding:5px 12px;color:var(--oh);font-size:10px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
-#crumb:hover{background:rgba(201,123,120,.18)}
+#crumb:hover{background:rgba(158,120,201,.18)}
 #hud{position:absolute;right:10px;bottom:8px;z-index:2;text-align:right;color:var(--mut);font-size:10px;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
 #hud b{color:var(--oh);font-size:13px;letter-spacing:.06em;display:block}
 /* ---- 02 skill blocks map ---- */
 #map{position:absolute;inset:0}
 #map svg{position:absolute;inset:0;width:100%;height:100%}
-#map line{stroke:rgba(201,123,120,.4);stroke-width:1;vector-effect:non-scaling-stroke}#map line.on{stroke:#fff0c0;stroke-width:1.6}
+#map line{stroke:rgba(158,120,201,.4);stroke-width:1;vector-effect:non-scaling-stroke}#map line.on{stroke:#fac5f3;stroke-width:1.6}
 .cnode{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;border:1px solid var(--pc);background:rgba(8,4,6,.95);padding:6px 10px;color:var(--oh);font-size:11px;letter-spacing:.08em;max-width:46%}
 .cnode small{display:block;color:var(--mut);font-size:9px;letter-spacing:.14em}
-.blk{position:absolute;transform:translate(-50%,-50%);cursor:pointer;background:color-mix(in srgb,var(--bc) 24%,#0a0507);border:1px solid var(--bc);padding:2px 6px;font-size:10px;max-width:26%;transition:background .15s,transform .15s}
-.blk b{display:block;font-weight:700;color:#fff3f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk small{color:#e9c3be;font-size:9.5px}
-.blk:hover{background:color-mix(in srgb,var(--bc) 45%,#0a0507);transform:translate(-50%,-50%) scale(1.06)}
-.blk.on{background:var(--bc);transform:translate(-50%,-50%) scale(1.06)}.blk.on b,.blk.on small{color:#1a0a0a}
+.blk{position:absolute;transform:translate(-50%,-50%);cursor:pointer;background:color-mix(in srgb,var(--bc) 24%,#07050a);border:1px solid var(--bc);padding:2px 6px;font-size:10px;max-width:26%;transition:background .15s,transform .15s}
+.blk b{display:block;font-weight:700;color:#f7f1fe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blk small{color:#d2bee9;font-size:9.5px}
+.blk:hover{background:color-mix(in srgb,var(--bc) 45%,#07050a);transform:translate(-50%,-50%) scale(1.06)}
+.blk.on{background:var(--bc);transform:translate(-50%,-50%) scale(1.06)}.blk.on b,.blk.on small{color:#110a1a}
 /* ---- 03 repos ---- */
 .sortb{margin-left:auto;background:none;border:1px solid var(--line);color:var(--pc);font-size:9px;letter-spacing:.12em;padding:2px 7px;cursor:pointer;text-transform:uppercase}.sortb:hover{background:rgba(111,168,220,.14)}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) 38% 44px;gap:8px;align-items:center;margin:5px 0;cursor:pointer}
@@ -71,23 +71,23 @@ canvas{position:absolute;top:0;bottom:0;left:var(--lgw);width:calc(100% - var(--
 /* ---- 04 SKILL.md + pipeline ---- */
 .split{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;padding:0 10px 8px}
 #md{overflow:auto;scrollbar-width:thin;border:1px solid rgba(127,194,155,.25);background:rgba(0,0,0,.35);padding:6px 0;font-size:11px}
-.ln{display:flex;gap:8px;padding:0 8px;white-space:pre-wrap;word-break:break-word}.ln i{font-style:normal;color:#6e5654;min-width:16px;text-align:right}.ln.cur{background:rgba(127,194,155,.14)}.ln span{flex:1}
-.ln .k{color:#e8c26a}.ln .c{color:#6fa8dc}
+.ln{display:flex;gap:8px;padding:0 8px;white-space:pre-wrap;word-break:break-word}.ln i{font-style:normal;color:#60546e;min-width:16px;text-align:right}.ln.cur{background:rgba(127,194,155,.14)}.ln span{flex:1}
+.ln .k{color:#e86ad7}.ln .c{color:#6fa8dc}
 #side4{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:thin}
-.pst{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:11px}.pst i{font-style:normal;width:13px;height:13px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:#1a0a0a;flex:none}
+.pst{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:11px}.pst i{font-style:normal;width:13px;height:13px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:#110a1a;flex:none}
 .pst.ok{color:var(--fg)}.pst.ok i{background:var(--pc);border-color:var(--pc)}
 .done{border:1px solid rgba(127,194,155,.3);padding:6px 8px;margin-top:auto}.done small{display:flex;justify-content:space-between;color:var(--mut);font-size:9px;letter-spacing:.14em;text-transform:uppercase}.done b{color:var(--pc)}
 .dbar{height:5px;background:rgba(127,194,155,.18);margin-top:5px}.dbar i{display:block;height:100%;width:0;background:var(--pc);transition:width .4s}
 /* ---- 05 dial, 06 chart ---- */
 svg.dial,svg.chart{position:absolute;inset:0;width:100%;height:100%;padding:0 6px 6px}
 .tabs{margin-left:auto;display:flex;gap:4px}.tabs button{background:none;border:1px solid var(--line);color:var(--mut);font-size:9px;letter-spacing:.1em;padding:2px 6px;cursor:pointer;text-transform:uppercase}
-.tabs button.on{background:var(--pc);border-color:var(--pc);color:#1a0a0a}.tabs button:hover:not(.on){color:var(--oh)}
+.tabs button.on{background:var(--pc);border-color:var(--pc);color:#110a1a}.tabs button:hover:not(.on){color:var(--oh)}
 svg [data-g]{cursor:pointer}
 /* ---- 07 card ---- */
 .crow{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:start;margin:4px 0}
-.crow .lab{font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:1px 4px;text-align:center;color:#1a0a0a;font-weight:700}
-.crow .val{word-break:break-word}.crow .val a{color:var(--cy)}.crow .val.warn{color:#e6c65a}
-.crow.long .val{color:#d9bdb9;max-height:4.4em;overflow:hidden}
+.crow .lab{font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:1px 4px;text-align:center;color:#110a1a;font-weight:700}
+.crow .val{word-break:break-word}.crow .val a{color:var(--cy)}.crow .val.warn{color:#e65ad3}
+.crow.long .val{color:#c8b9d9;max-height:4.4em;overflow:hidden}
 /* ---- ticker, tooltip, error ---- */
 #ticker{overflow:hidden;white-space:nowrap;border:1px solid var(--line);background:rgba(8,4,6,.86);color:var(--o);font-size:11px;line-height:26px}
 #ticker div{display:inline-block;animation:tk 160s linear infinite}@keyframes tk{to{transform:translateX(-50%)}}
@@ -113,7 +113,7 @@ svg [data-g]{cursor:pointer}
 .panel[hidden]{display:none}
 .ph .x,#lgx{flex:none;background:none;border:1px solid var(--line);color:var(--mut);font:inherit;cursor:pointer;padding:0 6px;margin-left:4px}.ph .x:hover,#lgx:hover{color:var(--oh);border-color:var(--o)}
 #app.nolg{--lgw:0px}#app.nolg #lg{display:none}
-#foc{background:none;border:1px solid var(--pc);color:var(--pc);font:inherit;letter-spacing:.12em;text-transform:uppercase;padding:1px 8px;cursor:pointer}#foc:hover{background:rgba(232,194,106,.16)}
+#foc{background:none;border:1px solid var(--pc);color:var(--pc);font:inherit;letter-spacing:.12em;text-transform:uppercase;padding:1px 8px;cursor:pointer}#foc:hover{background:rgba(232,106,215,.16)}
 #app.focus #grid{display:flex;flex-direction:column}#app.focus #grid>:not(.p1),#app.focus #ticker,#app.focus #lg{display:none}
 #app.focus .p1{flex:1;height:auto;min-height:420px}#app.focus{--lgw:0px;grid-template-rows:auto minmax(0,1fr);height:100vh;min-height:520px}
 </style>
@@ -135,7 +135,7 @@ svg [data-g]{cursor:pointer}
   </header>
 
   <main id="grid">
-    <section class="panel p1" style="--pc:#e8c26a">
+    <section class="panel p1" style="--pc:#e86ad7">
       <div class="ph"><i>01</i><span class="pt">SkillGalaxy</span><span class="ps">every skill, one galaxy</span><em id="h1s"></em><u>● LIVE</u><button id="foc" type="button">⤡ show panels</button></div>
       <div class="pb"><div id="stage">
         <canvas id="g" aria-hidden="true"></canvas>
@@ -147,7 +147,7 @@ svg [data-g]{cursor:pointer}
       </div></div>
     </section>
 
-    <section class="panel p2" style="--pc:#d98b6a">
+    <section class="panel p2" style="--pc:#9e6ad9">
       <div class="ph"><i>02</i><span class="pt">Skill blocks</span><span class="ps" id="h2s">click a block</span><u>● ACTIVE</u></div>
       <div class="pb"><div id="map"></div></div>
     </section>
@@ -200,8 +200,8 @@ svg [data-g]{cursor:pointer}
   const gauss = i => Math.sqrt(-2 * Math.log(rnd(i) + 1e-9)) * Math.cos(TAU * rnd(i + 7919));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const PAL = ['#a85856', '#955251', '#b0605d', '#8a4745', '#9f5a57', '#a35553', '#9a504e', '#b26462', '#8f4b49', '#a65c59', '#ac605d', '#985250']; // Marsala (#955251) and close shades of it
-  const SEL = '#fff0c0', MATCH = '#c6ff6b', HUB = '#5fe8ff'; // blocks are cool cyan so they stand out from the hot orange strokes
+  const PAL = ['#7c56a8', '#715195', '#845db0', '#65458a', '#79579f', '#7853a3', '#714e9a', '#8762b2', '#6a498f', '#7d59a6', '#825dac', '#725098']; // Marsala (#715195) and close shades of it
+  const SEL = '#fac5f3', MATCH = '#c6ff6b', HUB = '#5fe8ff'; // blocks are cool cyan so they stand out from the hot orange strokes
   const haloSpr = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(95,232,255,.85)'); g.addColorStop(0.45, 'rgba(95,232,255,.25)'); g.addColorStop(1, 'rgba(95,232,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return c; })();
   const v3 = {nrm: v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; },
@@ -242,7 +242,7 @@ svg [data-g]{cursor:pointer}
   }
 
   // ---------- geometry: a galaxy in the xz plane; every block is a star cluster on one of three spiral arms ----------
-  const TILT = 0.95, clampP = p => clamp(p, 0.25, 1.45); // the disk is seen from above and never flips over
+  const TILT = 0.72, clampP = p => clamp(p, 0.25, 1.45); // the disk is seen from above and never flips over
   const arm = (i, r) => i * TAU / 3 + r * 3.8; // angle of spiral arm i at radius r
   const nodes = skills.map(s => ({...s, hay: (s.name + ' ' + s.description + ' ' + s.repo + ' ' + s.license).toLowerCase(), sub: ''}));
   const byCat = Object.fromEntries(cats.map(c => [c, nodes.filter(n => n.category === c).sort((a, b) => a.repo.localeCompare(b.repo))]));
@@ -255,8 +255,9 @@ svg [data-g]{cursor:pointer}
       hubs.push({gi, name: g.name, count: g.list.length, v, sx: 0, sy: 0, sz: 0, lx: 0, ly: 0, lw: 0});
       g.list.forEach((n, k) => {
         const s0 = seed + gi * 100000 + k * 7, g1 = clamp(gauss(s0), -2.3, 2.3), g2 = clamp(gauss(s0 + 3), -2.3, 2.3);
-        const r = Math.max(0.08, rad + g1 * sig * 1.5), a = arm(gi % 3, r) + g2 * sig * 0.9 / Math.max(0.5, r); // stretched along its arm
-        items.push({n, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.035 * (1.5 - Math.min(1.2, r)), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
+        const wide = rnd(s0 + 11) < 0.35 ? 2.8 : 1; // a third of the stars stray off the arm, so it has no hard edge
+        const r = Math.max(0.05, rad + g1 * sig * 1.7), a = arm(gi % 3, r) + g2 * sig * 0.9 * wide / Math.max(0.5, r); // stretched along its arm
+        items.push({n, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.09 * (1.5 - Math.min(1.2, r)), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
       });
     });
     return {hubs, items};
@@ -270,13 +271,14 @@ svg [data-g]{cursor:pointer}
   })());
 
   // dust: faint stars that draw the arms between the clusters, plus the small companion galaxy at the edge
-  const dust = Array.from({length: 9000}, (_, i) => {
+  const dust = Array.from({length: 24000}, (_, i) => {
     const r = 0.06 + 1.2 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * (i % 3 ? 0.24 : 0.85);
-    return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.025, Math.sin(a) * r];
+    return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.075 * (1.45 - Math.min(1.2, r)), Math.sin(a) * r];
   }).concat(Array.from({length: 1400}, (_, i) => {
     const k = 0.05 + 0.09 * (i % 3 === 0);
     return [-1.38 + gauss(i * 3 + 40001) * k, gauss(i * 3 + 40002) * 0.03, 0.42 + gauss(i * 3 + 40003) * k];
   }));
+  const bulge = Array.from({length: 3500}, (_, i) => [gauss(i * 3 + 70001) * 0.11, gauss(i * 3 + 70002) * 0.08, gauss(i * 3 + 70003) * 0.11]);
   // bright foreground stars around the galaxy
   const glints = Array.from({length: 70}, (_, i) => {
     const r = 0.25 + 1.45 * rnd(i + 501), a = TAU * rnd(i + 902);
@@ -325,14 +327,16 @@ svg [data-g]{cursor:pointer}
         vec2 s = center + vec2(x1, ry) * (3.0 / (3.0 + rz)) * Rpx;
         gl_Position = vec4(s.x / res.x * 2.0 - 1.0, 1.0 - s.y / res.y * 2.0, 0.0, 1.0);
         float db = clamp(floor((rz + 1.0) * 3.0), 0.0, 5.0), rad = m.x, a = m.y;
-        if (m.z < 0.5) { rad *= (3.0 - 0.36 * db) * grow; a *= 1.0 - 0.144 * db; }
+        if (m.z < 0.5) { rad *= (1.6 - 0.16 * db) * grow; a *= 0.85 - 0.1 * db; }
         if (m.z > 1.5) { rad *= grow; if (rz >= 0.3) a = 0.0; }
-        gl_PointSize = rad * 2.0 * dpr;
+        float near = 3.0 / (3.0 + rz);
+        gl_PointSize = rad * near * 2.0 * dpr;
+        if (m.z > 0.5) a *= clamp(near, 0.6, 1.15);
         col = vec4(c, a * fade);
       }`, `
       varying vec4 col;
       void main() {
-        float d = length(gl_PointCoord - 0.5) * 2.0, a = col.a * (1.0 - smoothstep(0.75, 1.0, d));
+        float d = length(gl_PointCoord - 0.5) * 2.0, a = col.a * (1.0 - smoothstep(0.25, 1.0, d));
         gl_FragColor = vec4(col.rgb * a, a);
       }`);
     bgProg = program(`attribute vec2 q; void main() { gl_Position = vec4(q, 0.0, 1.0); }`, `
@@ -361,13 +365,19 @@ svg [data-g]{cursor:pointer}
       return a.map((v, i) => v + (b[i] - v) * (t < 1 ? t : t - 1));
     };
     const gas = [rgb('#c45cff'), rgb('#7f6ae0'), rgb('#ff5fae'), rgb('#6f8fd8')];
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < (cat ? 0 : 1500); i++) {
       const r = 0.08 + 1.1 * Math.pow(rnd(i + 60007), 0.85), a = arm(i % 3, r) + gauss(i * 3 + 60001) * 0.3;
-      add(Math.cos(a) * r, 0, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 14 + 16 * rnd(i + 61001), 0.035, 1);
+      add(Math.cos(a) * r, gauss(i * 3 + 60002) * 0.07, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 14 + 18 * rnd(i + 61001), 0.04, 1);
     }
-    dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.34 : 0.55, 1));
+    if (!cat) dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.34 : 0.55, 1));
+    for (let c = 0; c < (cat ? 0 : 46); c++) {
+      const r = 0.22 + 0.85 * rnd(c + 90007), a0 = arm(c % 3, r) + gauss(c * 3 + 90001) * 0.12, x = Math.cos(a0) * r, z = Math.sin(a0) * r, hue = c % 3 ? [1, 0.36, 0.62] : [0.62, 0.7, 1];
+      add(x, 0, z, hue, 11, 0.13, 1);
+      for (let i = 0; i < 26; i++) add(x + gauss(c * 97 + i * 3 + 1) * 0.022, gauss(c * 97 + i * 3 + 2) * 0.02, z + gauss(c * 97 + i * 3 + 3) * 0.022, i % 4 ? hue : white, 0.9, 0.8, 1);
+    }
     for (const [x, y, z, k] of glints) for (const [size, alpha, c] of [[9, 0.07, glint], [4.5, 0.2, glint], [1.7, 0.95, white]]) add(x, y, z, c, size * k, alpha, 1);
-    for (const [size, alpha, c] of [[64, 0.06, glint], [38, 0.11, glint], [20, 0.2, mid], [8, 0.7, warm]]) add(-1.38, 0, 0.42, c, size, alpha, 1); // companion core
+    if (!cat) for (const [size, alpha, c] of [[64, 0.06, glint], [38, 0.11, glint], [20, 0.2, mid], [8, 0.7, warm]]) add(-1.38, 0, 0.42, c, size, alpha, 1); // companion core
+    if (!cat) for (const [x, y, z] of bulge) add(x, y, z, warm, 0.8, 0.28, 1);
     for (const it of scene.items) {
       if (!it.vis) { add(it.x, it.y, it.z, hidden, 0.8, 0.12, 1); continue; }
       const c = filt ? matchC : sel === it.g ? selC : tint(it);
@@ -375,6 +385,10 @@ svg [data-g]{cursor:pointer}
       if (it.spark) sparks.push(it);
     }
     for (const it of sparks) add(it.x, it.y, it.z, white, 1.8, 0.95, 2);
+    if (!cat && !filt) for (let i = 0; i < 5200; i++) {
+      const r = 0.14 + 0.98 * Math.pow(rnd(i + 80007), 0.9), a2 = arm(i % 3, r) - 0.2 + gauss(i * 3 + 80001) * 0.13 + 0.13 * Math.sin(r * 23 + i % 3) * Math.sin(r * 9);
+      add(Math.cos(a2) * r, gauss(i * 3 + 80002) * 0.015, Math.sin(a2) * r, [0.025, 0.012, 0.045], 1.2 + 3 * rnd(i + 81001), 0.2, 1);
+    }
     starCount = a.length / 9;
     gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW);
   }
@@ -448,7 +462,7 @@ svg [data-g]{cursor:pointer}
       const c0 = proj(0, 0, 0);
       for (const h of hubs) {
         const p = proj(h.v[0], h.v[1], h.v[2]), on = h.gi === sel;
-        ctx.strokeStyle = on ? '#e6b8b3' : '#c97b78'; ctx.lineWidth = on ? 0.9 : 0.6; // barely visible hairlines in the colour of the sphere
+        ctx.strokeStyle = on ? '#cbb3e6' : '#9e78c9'; ctx.lineWidth = on ? 0.9 : 0.6; // barely visible hairlines in the colour of the sphere
         ctx.globalAlpha = clamp(0.3 - (p[2] + 1) * 0.08, 0.07, 0.3) * (on ? 1.5 : sel !== null ? 0.5 : 1) * fade;
         ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
       }
@@ -459,7 +473,7 @@ svg [data-g]{cursor:pointer}
 
     if (cat && sel !== null) { // the focused topic is tied to each of its skills
       const h = hubs[sel], hp = proj(h.v[0], h.v[1], h.v[2]);
-      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#e6b8b3'; ctx.globalAlpha = 0.16 * fade; ctx.lineWidth = 0.5; ctx.beginPath();
+      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#cbb3e6'; ctx.globalAlpha = 0.16 * fade; ctx.lineWidth = 0.5; ctx.beginPath();
       for (const it of scene.items) if (it.g === sel && it.vis) { place(it); ctx.moveTo(it.sx, it.sy); ctx.lineTo(hp[0], hp[1]); }
       ctx.stroke();
     }
@@ -485,7 +499,7 @@ svg [data-g]{cursor:pointer}
       ctx.drawImage(haloSpr, h.sx - r * 2.2, h.sy - r * 2.2, r * 4.4, r * 4.4);
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
       if (show) {
-        ctx.fillStyle = on ? 'rgba(62,24,24,.94)' : 'rgba(2,14,20,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = 2;
+        ctx.fillStyle = on ? 'rgba(42,24,62,.94)' : 'rgba(2,14,20,.94)'; ctx.strokeStyle = on ? SEL : HUB; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(h.sx, h.sy, r, 0, TAU); ctx.fill(); ctx.stroke();
         ctx.lineWidth = 1; ctx.globalAlpha = a * 0.55; ctx.beginPath(); ctx.arc(h.sx, h.sy, r + 3 * dep, 0, TAU); ctx.stroke();
         ctx.globalAlpha = a; ctx.fillStyle = on ? SEL : '#e4fcff'; ctx.fillText(String(filt ? h.m : h.count), h.sx, h.sy + 0.5);
@@ -503,12 +517,12 @@ svg [data-g]{cursor:pointer}
     }
     if (cat) { // the block's own name sits at the core, the origin of the lines
       const txt = cat.toUpperCase(), w = ctx.measureText(txt).width + 20, ly = cy + Rpx * 0.17;
-      ctx.globalAlpha = fade; ctx.fillStyle = 'rgba(8,4,6,.92)'; ctx.strokeStyle = '#c97b78'; ctx.lineWidth = 1.3;
+      ctx.globalAlpha = fade; ctx.fillStyle = 'rgba(8,4,6,.92)'; ctx.strokeStyle = '#9e78c9'; ctx.lineWidth = 1.3;
       ctx.fillRect(cx - w / 2, ly - 11, w, 22); ctx.strokeRect(cx - w / 2, ly - 11, w, 22);
-      ctx.fillStyle = '#ffe3de'; ctx.fillText(txt, cx, ly + 0.5);
+      ctx.fillStyle = '#eee0fd'; ctx.fillText(txt, cx, ly + 0.5);
     }
     ctx.globalAlpha = 1;
-    for (const o of [hoverItem, picked]) if (o && o.n) { place(o); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(o.sx, o.sy, 7, 0, TAU); ctx.stroke(); }
+    for (const o of [hoverItem, picked]) if (o && o.n) { place(o); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(o.sx, o.sy, 7, 0, TAU); ctx.stroke(); }
   }
 
   // ---------- animation loop: auto-rotation, inertia, eased camera, scene swaps ----------
@@ -664,7 +678,7 @@ svg [data-g]{cursor:pointer}
 
   // ================= dashboard panels (everything outside the sphere) =================
   const $ = id => document.getElementById(id);
-  const PCOL = {map: '#d98b6a', repos: '#6fa8dc', md: '#7fc29b', dial: '#d96ba0', chart: '#9a85ff', card: '#5fd0c8'};
+  const PCOL = {map: '#9e6ad9', repos: '#6fa8dc', md: '#7fc29b', dial: '#d96ba0', chart: '#9a85ff', card: '#5fd0c8'};
 
   // ---- 04: pipeline. Every step ticks by itself when you really do it. ----
   const STEPS = ['drag the galaxy', 'open a block', 'pick a topic', 'inspect a skill', 'filter by licence', 'open the repo'];
@@ -713,10 +727,10 @@ svg [data-g]{cursor:pointer}
     $('h7s').textContent = picked ? '● PICKED' : '● PREVIEW';
     if (!n) { $('card').innerHTML = '<div class="hint">nothing in view</div>'; return; }
     const bad = !clear(n), row = (lab, col, val, cls = '') => `<div class="crow ${cls}"><span class="lab" style="background:${col}">${lab}</span><span class="val${bad && lab === 'licence' ? ' warn' : ''}">${val}</span></div>`;
-    $('card').innerHTML = row('name', '#e8c26a', esc(n.name)) + row('block', '#d98b6a', esc(n.category)) + (n.sub ? row('topic', '#7fc29b', esc(n.sub)) : '') +
+    $('card').innerHTML = row('name', '#e86ad7', esc(n.name)) + row('block', '#9e6ad9', esc(n.category)) + (n.sub ? row('topic', '#7fc29b', esc(n.sub)) : '') +
       row('licence', '#6fa8dc', bad ? esc(n.license || 'none') + ' — check before reuse' : esc(n.license)) + row('stars', '#d96ba0', '★ ' + n.stars.toLocaleString() + ' (repo)') +
       row('updated', '#9a85ff', esc((n.updated || '').slice(0, 10) || '—')) + row('about', '#5fd0c8', esc(n.description), 'long') +
-      row('repo', '#e8c26a', `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" id="repoLink">${esc(n.repo)} ↗</a>`);
+      row('repo', '#e86ad7', `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" id="repoLink">${esc(n.repo)} ↗</a>`);
     const a = $('repoLink'); if (a) a.onclick = () => pipe(5);
   }
   function showCurrent(n, animate, isPicked) { renderCard(n, isPicked); renderMd(n, animate); }
@@ -768,10 +782,10 @@ svg [data-g]{cursor:pointer}
     const bars = rows.map(([name, c], i) => {
       const a = (-90 + i * 360 / k) * Math.PI / 180, len = 7 + 30 * Math.sqrt(c / max), cs = Math.cos(a), sn = Math.sin(a), x1 = C[0] + cs * r0, y1 = C[1] + sn * r0, x2 = C[0] + cs * (r0 + len), y2 = C[1] + sn * (r0 + len);
       const tx = C[0] + cs * (r0 + len + 6), ty = C[1] + sn * (r0 + len + 6), anchor = cs > 0.25 ? 'start' : cs < -0.25 ? 'end' : 'middle';
-      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${name === 'unclear' ? '#e6c65a' : '#d96ba0'}" stroke-width="6" stroke-linecap="butt"/><text x="${tx.toFixed(1)}" y="${(ty + 2.5).toFixed(1)}" text-anchor="${anchor}" font-size="7.5" fill="#d8b0ab">${esc(name)} ${c}</text>`;
+      return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${name === 'unclear' ? '#e65ad3' : '#d96ba0'}" stroke-width="6" stroke-linecap="butt"/><text x="${tx.toFixed(1)}" y="${(ty + 2.5).toFixed(1)}" text-anchor="${anchor}" font-size="7.5" fill="#c0abd8">${esc(name)} ${c}</text>`;
     }).join('');
     $('dial').innerHTML = `<svg class="dial" viewBox="0 0 260 156" preserveAspectRatio="xMidYMid meet" aria-label="Licences of the skills in view"><circle cx="${C[0]}" cy="${C[1]}" r="${r0 - 4}" fill="none" stroke="rgba(217,107,160,.35)" stroke-dasharray="1 3"/>${bars}` +
-      `<text id="dialNum" x="${C[0]}" y="${C[1] + 2}" text-anchor="middle" font-size="17" fill="#ffe3de">${Math.round(dShow)}</text><text x="${C[0]}" y="${C[1] + 11}" text-anchor="middle" font-size="5.5" fill="#a58583" letter-spacing="1">SKILLS</text></svg>`;
+      `<text id="dialNum" x="${C[0]}" y="${C[1] + 2}" text-anchor="middle" font-size="17" fill="#eee0fd">${Math.round(dShow)}</text><text x="${C[0]}" y="${C[1] + 11}" text-anchor="middle" font-size="5.5" fill="#9383a5" letter-spacing="1">SKILLS</text></svg>`;
     dTo = total; if (!dRun) { dRun = true; requestAnimationFrame(dStep); }
   }
 
@@ -782,18 +796,18 @@ svg [data-g]{cursor:pointer}
   function renderChart() {
     $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === chartType));
     const data = scene.hubs.map(h => filtering() ? {...h, count: h.m} : h).sort((a, b) => b.count - a.count).slice(0, 8), n = data.length, max = Math.max(1, ...data.map(d => d.count));
-    const col = d => d.gi === sel ? '#fff0c0' : '#9a85ff', bw = 300 / n;
+    const col = d => d.gi === sel ? '#fac5f3' : '#9a85ff', bw = 300 / n;
     let svg = '';
-    if (chartType === 'bar') svg = data.map((d, i) => { const h = d.count / max * 74; return `<rect data-g="${d.gi}" x="${(i * bw + 5).toFixed(1)}" y="${(88 - h).toFixed(1)}" width="${(bw - 10).toFixed(1)}" height="${h.toFixed(1)}" fill="${col(d)}"><title>${esc(d.name)}: ${d.count}</title></rect><text x="${(i * bw + bw / 2).toFixed(1)}" y="${(84 - h).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="#d9c9ff">${d.count}</text><text x="${(i * bw + bw / 2).toFixed(1)}" y="98" text-anchor="middle" font-size="6" fill="#a58583">${esc(d.name.slice(0, 9))}</text>`; }).join('');
+    if (chartType === 'bar') svg = data.map((d, i) => { const h = d.count / max * 74; return `<rect data-g="${d.gi}" x="${(i * bw + 5).toFixed(1)}" y="${(88 - h).toFixed(1)}" width="${(bw - 10).toFixed(1)}" height="${h.toFixed(1)}" fill="${col(d)}"><title>${esc(d.name)}: ${d.count}</title></rect><text x="${(i * bw + bw / 2).toFixed(1)}" y="${(84 - h).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="#d9c9ff">${d.count}</text><text x="${(i * bw + bw / 2).toFixed(1)}" y="98" text-anchor="middle" font-size="6" fill="#9383a5">${esc(d.name.slice(0, 9))}</text>`; }).join('');
     else if (chartType === 'line' || chartType === 'area') {
       const pts = data.map((d, i) => [(i + 0.5) * bw, 86 - d.count / max * 72]), line = pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
       svg = (chartType === 'area' ? `<polygon points="${(0.5 * bw).toFixed(1)},86 ${line} ${((n - 0.5) * bw).toFixed(1)},86" fill="rgba(154,133,255,.28)"/>` : '') + `<polyline points="${line}" fill="none" stroke="#9a85ff" stroke-width="1.6"/>` +
-        data.map((d, i) => `<circle data-g="${d.gi}" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="${col(d)}"><title>${esc(d.name)}: ${d.count}</title></circle><text x="${pts[i][0].toFixed(1)}" y="98" text-anchor="middle" font-size="6" fill="#a58583">${esc(d.name.slice(0, 9))}</text>`).join('');
+        data.map((d, i) => `<circle data-g="${d.gi}" cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.2" fill="${col(d)}"><title>${esc(d.name)}: ${d.count}</title></circle><text x="${pts[i][0].toFixed(1)}" y="98" text-anchor="middle" font-size="6" fill="#9383a5">${esc(d.name.slice(0, 9))}</text>`).join('');
     } else {
       const sum = data.reduce((a, d) => a + d.count, 0) || 1; let a0 = -Math.PI / 2;
       const sl = data.map((d, i) => { const a1 = a0 + d.count / sum * TAU, large = a1 - a0 > Math.PI ? 1 : 0, p = (a, r) => `${(70 + Math.cos(a) * r).toFixed(1)},${(50 + Math.sin(a) * r).toFixed(1)}`;
-        const path = `<path data-g="${d.gi}" d="M70,50 L${p(a0, 44)} A44,44 0 ${large} 1 ${p(a1, 44)} Z" fill="${d.gi === sel ? '#fff0c0' : PAL[d.gi % 12]}" stroke="#08040a" stroke-width="1"><title>${esc(d.name)}: ${d.count}</title></path>`; a0 = a1; return path; }).join('');
-      svg = sl + data.slice(0, 7).map((d, i) => `<g data-g="${d.gi}"><rect x="140" y="${8 + i * 13}" width="6" height="6" fill="${d.gi === sel ? '#fff0c0' : PAL[d.gi % 12]}"/><text x="151" y="${13.5 + i * 13}" font-size="7" fill="#d9c9ff">${esc(d.name.slice(0, 20))} ${d.count}</text></g>`).join('');
+        const path = `<path data-g="${d.gi}" d="M70,50 L${p(a0, 44)} A44,44 0 ${large} 1 ${p(a1, 44)} Z" fill="${d.gi === sel ? '#fac5f3' : PAL[d.gi % 12]}" stroke="#08040a" stroke-width="1"><title>${esc(d.name)}: ${d.count}</title></path>`; a0 = a1; return path; }).join('');
+      svg = sl + data.slice(0, 7).map((d, i) => `<g data-g="${d.gi}"><rect x="140" y="${8 + i * 13}" width="6" height="6" fill="${d.gi === sel ? '#fac5f3' : PAL[d.gi % 12]}"/><text x="151" y="${13.5 + i * 13}" font-size="7" fill="#d9c9ff">${esc(d.name.slice(0, 20))} ${d.count}</text></g>`).join('');
     }
     $('chart').innerHTML = `<svg class="chart" viewBox="0 0 300 104" preserveAspectRatio="xMidYMid meet" aria-label="Skills per group in view">${svg}</svg>`;
     $('chart').querySelectorAll('[data-g]').forEach(el => el.onclick = () => activate(+el.dataset.g));

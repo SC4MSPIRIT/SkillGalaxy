@@ -681,7 +681,7 @@ svg [data-g]{cursor:pointer}
       vyaw = vyaw * 0.5 + (-dx * 0.006 * side / dtm * 16.7) * 0.5; vpitch = vpitch * 0.5 + (dy * 0.006 / dtm * 16.7) * 0.5;
       tip.style.display = 'none'; return;
     }
-    clearTimeout(hoverT); hoverT = setTimeout(hover, 90, e); // search 50k skills only once the mouse rests
+    clearTimeout(hoverT); hoverT = setTimeout(hover, 90, e); // search every skill only once the mouse rests
   });
   let hoverT = 0;
   const hover = e => {

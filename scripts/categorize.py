@@ -63,7 +63,7 @@ def main():
     skills = [json.loads(l) for l in open(os.path.join(DATA, "skills_raw.jsonl"), encoding="utf-8")]
     # the site shows licensed skills from popular repos; skills_raw.jsonl keeps everything collected
     skills = [s for s in skills if s["license"] not in (None, "NOASSERTION")]
-    skills = sorted(skills, key=lambda s: -s["stars"])[:50_000]  # the site shows the 50k most popular
+    skills = sorted(skills, key=lambda s: -s["stars"])[:100_000]  # the site shows the 100k most popular; skills.js must stay under GitHub's 100 MB
     for s in skills:
         s["category"] = categorize(s)
     cnt = collections.Counter(s["category"] for s in skills)

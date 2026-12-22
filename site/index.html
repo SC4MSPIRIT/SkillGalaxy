@@ -670,7 +670,7 @@ svg [data-g]{cursor:pointer}
   }
   const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), ...loc(e)); }, {passive: false}); // ctrlKey = trackpad pinch
-  cv.addEventListener('pointerdown', e => { vyaw = vpitch = 0; drag = {x: e.clientX, y: e.clientY, moved: 0, t: performance.now()}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); tYaw = null; });
+  cv.addEventListener('pointerdown', e => { clearTimeout(hoverT); vyaw = vpitch = 0; drag = {x: e.clientX, y: e.clientY, moved: 0, t: performance.now()}; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); tYaw = null; });
   cv.addEventListener('pointermove', e => {
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -681,6 +681,10 @@ svg [data-g]{cursor:pointer}
       vyaw = vyaw * 0.5 + (-dx * 0.006 * side / dtm * 16.7) * 0.5; vpitch = vpitch * 0.5 + (dy * 0.006 / dtm * 16.7) * 0.5;
       tip.style.display = 'none'; return;
     }
+    clearTimeout(hoverT); hoverT = setTimeout(hover, 90, e); // search 50k skills only once the mouse rests
+  });
+  let hoverT = 0;
+  const hover = e => {
     const r = find(...loc(e));
     hoverItem = r.item || null; hoverG = r.hub && !r.item ? r.hub.gi : -1; // only a block under the cursor lights up, never its neighbours
     cv.style.cursor = r.hub || r.item ? 'pointer' : 'grab';
@@ -688,7 +692,7 @@ svg [data-g]{cursor:pointer}
       tip.style.display = 'block'; tip.innerHTML = `${esc(r.item.n.name)}<small>${esc(r.item.n.repo)} · ${esc(r.item.n.category)}</small>`;
       tip.style.left = Math.min(e.clientX + 14, innerWidth - 280) + 'px'; tip.style.top = e.clientY + 14 + 'px';
     } else tip.style.display = 'none';
-  });
+  };
   cv.addEventListener('pointerup', e => {
     const moved = drag ? drag.moved : 99, held = drag ? performance.now() - drag.t : 0; drag = null; cv.classList.remove('drag');
     if (moved > 5) { // a flick keeps spinning the same way; holding still before letting go stops it
@@ -703,7 +707,7 @@ svg [data-g]{cursor:pointer}
     if (r.item && r.item.vis) { picked = r.item; showDetail(r.item.n); return; } // inside a block: skills open their card
     if (r.hub && !r.soft) activate(r.hub.gi);
   });
-  cv.addEventListener('pointerleave', () => { hoverItem = null; hoverG = -1; tip.style.display = 'none'; });
+  cv.addEventListener('pointerleave', () => { clearTimeout(hoverT); hoverItem = null; hoverG = -1; tip.style.display = 'none'; });
 
   // ================= dashboard panels (everything outside the sphere) =================
   const $ = id => document.getElementById(id);

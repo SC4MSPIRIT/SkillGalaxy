@@ -247,38 +247,30 @@ svg [data-g]{cursor:pointer}
   const nodes = skills.map(s => ({...s, hay: (s.name + ' ' + s.description + ' ' + s.repo + ' ' + s.license).toLowerCase(), sub: ''}));
   const byCat = Object.fromEntries(cats.map(c => [c, nodes.filter(n => n.category === c).sort((a, b) => a.repo.localeCompare(b.repo))]));
 
-  const toRepos = list => d3.groups(list, s => s.repo).map(([repo, l]) => {
-    const names = l.slice(0, 12).map(s => s.name).join(', ') + (l.length > 12 ? `, +${l.length - 12} more` : '');
-    return {n: {repo, name: repo, list: l, stars: l[0].stars, license: l[0].license, updated: d3.max(l, s => s.updated), url: `https://github.com/${repo}`, description: names,
-      category: d3.greatest(d3.rollup(l, v => v.length, s => s.category), e => e[1])[0]}, subs: l};
-  });
-
   function makeScene(groups, seed) {
     const hubs = [], items = [];
     groups.forEach((g, gi) => {
       const rad = 0.34 + Math.floor(gi / 3) * 0.23 + (gi % 3) * 0.05, ang = arm(gi % 3, rad), v = [Math.cos(ang) * rad, 0, Math.sin(ang) * rad];
       const sig = Math.min(0.14, 0.07 + 0.001 * Math.sqrt(g.list.length));
       hubs.push({gi, name: g.name, count: g.list.length, v, sx: 0, sy: 0, sz: 0, lx: 0, ly: 0, lw: 0});
-      g.list.forEach(({n}, k) => {
+      g.list.forEach((n, k) => {
         const s0 = seed + gi * 100000 + k * 7, g1 = clamp(gauss(s0), -2.3, 2.3), g2 = clamp(gauss(s0 + 3), -2.3, 2.3);
         const wide = rnd(s0 + 11) < 0.35 ? 2.8 : 1; // a third of the stars stray off the arm, so it has no hard edge
         const r = Math.abs(rad + g1 * sig * 1.7) + 0.03, a = arm(gi % 3, r) + g2 * sig * 0.9 * wide / Math.max(0.5, r); // stretched along its arm
-        items.push({n: {...n, sub: g.key ? g.name : ''}, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.125 * (1.5 - Math.min(1.2, r)) * Math.min(1, 0.3 + r * 3), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
+        items.push({n, g: gi, x: Math.cos(a) * r, y: clamp(gauss(s0 + 5), -2.3, 2.3) * 0.125 * (1.5 - Math.min(1.2, r)) * Math.min(1, 0.3 + r * 3), z: Math.sin(a) * r, spark: rnd(s0 + 19) < 0.06, vis: true, sx: 0, sy: 0, sz: 1});
       });
     });
     return {hubs, items};
   }
-  const allRepos = toRepos(nodes), rootScene = makeScene(cats.map(c => ({name: c, list: allRepos.filter(r => r.n.category === c)})), 0);
-  rootScene.hubs.forEach(h => { h.count = new Set(byCat[h.name].map(s => s.repo)).size; }); // every repo with skills in the block, as many dots as it opens into
+  const rootScene = makeScene(cats.map(c => ({name: c, list: byCat[c]})), 0);
   const catScenes = {};
   const getCatScene = c => catScenes[c] || (catScenes[c] = (() => {
     const groups = subtopics(byCat[c]);
-    const topic = new Map(groups.flatMap(g => g.list.map(n => [n, g]))); // a repository goes to the topic holding most of its skills
-    const repos = toRepos(byCat[c]).map(r => ({...r, g: d3.greatest(d3.rollup(r.subs, v => v.length, n => topic.get(n)), e => e[1])[0]}));
-    return makeScene(groups.map(g => ({...g, list: repos.filter(r => r.g === g)})).filter(g => g.list.length), 5e7 + cats.indexOf(c) * 1e6);
+    groups.forEach(g => g.list.forEach(n => { n.sub = g.name; }));
+    return makeScene(groups, 5e7 + cats.indexOf(c) * 1e6);
   })());
 
-  // decoration only, never hovered or clicked: the repositories are too few to draw a galaxy alone. dust: faint stars that draw the arms between the clusters, plus the small companion galaxy at the edge
+  // dust: faint stars that draw the arms between the clusters, plus the small companion galaxy at the edge
   const dust = Array.from({length: 15000}, (_, i) => {
     const r = 0.06 + 1.2 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * (i % 3 ? 0.24 : 0.85);
     return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.105 * (1.45 - Math.min(1.2, r)), Math.sin(a) * r];
@@ -388,11 +380,11 @@ svg [data-g]{cursor:pointer}
       const r = 0.08 + 1.1 * Math.pow(rnd(i + 60007), 0.85), a = arm(i % 3, r) + gauss(i * 3 + 60001) * 0.3;
       add(Math.cos(a) * r, gauss(i * 3 + 60002) * 0.11, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 34 + 40 * rnd(i + 61001), 0.18, 3);
     }
-    if (!cat) dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.2 : 0.34, 1));
+    if (!cat) dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.34 : 0.55, 1));
     for (let c = 0; c < (cat ? 0 : 46); c++) {
       const r = 0.22 + 0.85 * rnd(c + 90007), a0 = arm(c % 3, r) + gauss(c * 3 + 90001) * 0.12, x = Math.cos(a0) * r, z = Math.sin(a0) * r, hue = c % 3 ? [1, 0.36, 0.62] : [0.62, 0.7, 1];
-      add(x, 0, z, hue, 11, 0.09, 1);
-      for (let i = 0; i < 26; i++) add(x + gauss(c * 97 + i * 3 + 1) * 0.022, gauss(c * 97 + i * 3 + 2) * 0.02, z + gauss(c * 97 + i * 3 + 3) * 0.022, i % 4 ? hue : white, 0.9, 0.4, 1);
+      add(x, 0, z, hue, 11, 0.13, 1);
+      for (let i = 0; i < 26; i++) add(x + gauss(c * 97 + i * 3 + 1) * 0.022, gauss(c * 97 + i * 3 + 2) * 0.02, z + gauss(c * 97 + i * 3 + 3) * 0.022, i % 4 ? hue : white, 0.9, 0.8, 1);
     }
     const veil = [rgb('#a44bf0'), rgb('#d85ad8'), rgb('#46688c'), rgb('#3f6b70')]; // wide watery washes: violet inside, grey-teal outside
     for (let i = 0; i < (cat ? 0 : 90); i++) {
@@ -401,11 +393,11 @@ svg [data-g]{cursor:pointer}
     }
     for (const [x, y, z, k] of cat ? [] : glints) for (const [size, alpha, c, kind] of [[20, 0.35, glint, 3], [7, 0.55, glint, 3], [1.9, 0.95, white, 1]]) add(x, y, z, c, size * k, alpha, kind);
     if (!cat) for (const [size, alpha, c] of [[64, 0.06, glint], [38, 0.11, glint], [20, 0.2, mid], [8, 0.7, warm]]) add(-1.38, 0, 0.42, c, size, alpha, 1); // companion core
-    if (!cat) for (const [x, y, z] of bulge) add(x, y, z, warm, 0.8, 0.2, 1);
+    if (!cat) for (const [x, y, z] of bulge) add(x, y, z, warm, 0.8, 0.28, 1);
     for (const it of scene.items) {
       if (!it.vis) { add(it.x, it.y, it.z, hidden, 0.8, 0.12, 1); continue; }
-      const c = filt ? matchC : sel === it.g ? selC : tint(it), size = Math.min(4.2, 2 + 0.45 * Math.log(it.n.list.length)); // more skills, bigger dot
-      add(it.x, it.y, it.z, c.map(v => v * 0.65 + 0.35), filt || sel === it.g ? size * 1.3 : size, 1, 0);
+      const c = filt ? matchC : sel === it.g ? selC : tint(it);
+      add(it.x, it.y, it.z, c, filt || sel === it.g ? 1.35 : 1, 1, 0);
       if (it.spark) sparks.push(it);
     }
     for (const it of sparks) add(it.x, it.y, it.z, white, 1.8, 0.95, 2);
@@ -452,26 +444,24 @@ svg [data-g]{cursor:pointer}
   function refreshVis() { // the filter runs once per change, never per frame
     const l = lic.value, t = q.value.trim().toLowerCase();
     const stars = +fstars.value, since = fupd.value ? new Date(Date.now() - fupd.value * 864e5).toISOString() : '';
-    let nv = 0, ns = 0;
+    let nv = 0;
     for (const h of scene.hubs) h.m = 0;
     for (const it of scene.items) {
-      let k = 0;
-      if (sel === null || it.g === sel) for (const n of it.n.list) {
-        if (!cat && fcat.value && n.category !== fcat.value) continue;
-        if (l === 'ok' && !clear(n)) continue;
-        if (l === 'unclear' && clear(n)) continue;
-        if (l && l !== 'ok' && l !== 'unclear' && n.license !== l) continue;
-        if ((t && !n.hay.includes(t)) || n.stars < stars || (since && !(n.updated >= since))) continue;
-        k++;
-      }
-      it.vis = k > 0; if (k) { nv++; ns += k; scene.hubs[it.g].m++; }
+      const n = it.n;
+      let v = sel === null || it.g === sel;
+      if (v && l === 'ok' && !clear(n)) v = false;
+      if (v && l === 'unclear' && clear(n)) v = false;
+      if (v && l && l !== 'ok' && l !== 'unclear' && n.license !== l) v = false;
+      if (v && t && !n.hay.includes(t)) v = false;
+      if (v && (n.stars < stars || (since && !(n.updated >= since)))) v = false;
+      if (v && !cat && fcat.value && n.category !== fcat.value) v = false;
+      it.vis = v; if (v) { nv++; scene.hubs[it.g].m++; }
     }
-    if (!cat && fcat.value) for (const h of scene.hubs) h.m = h.name === fcat.value ? nv : 0;
     const filt = !!filtering(); // a block with no match goes dark
     for (const h of scene.hubs) h.off = filt && !h.m;
     for (const b of document.querySelectorAll('#legend button')) b.classList.toggle('off', !!scene.hubs[b.dataset.g]?.off);
     loadStars();
-    document.getElementById('count').textContent = `${nv} / ${scene.items.length} repos · ${ns} skills`;
+    document.getElementById('count').textContent = `${nv} / ${scene.items.length} skills`;
     nvVis = nv;
     document.getElementById('mode').textContent = cat ? `block · ${cat}${sel !== null ? ' · ' + scene.hubs[sel].name : ''}` : 'core online';
     if (typeof viewChanged === 'function') viewChanged();
@@ -699,7 +689,7 @@ svg [data-g]{cursor:pointer}
     hoverItem = r.item || null; hoverG = r.hub && !r.item ? r.hub.gi : -1; // only a block under the cursor lights up, never its neighbours
     cv.style.cursor = r.hub || r.item ? 'pointer' : 'grab';
     if (r.item) {
-      tip.style.display = 'block'; tip.innerHTML = `${esc(r.item.n.repo)}<small>skills: ${r.item.n.list.length} · ★ ${fmt(r.item.n.stars)} · ${esc(r.item.n.category)}</small>`;
+      tip.style.display = 'block'; tip.innerHTML = `${esc(r.item.n.name)}<small>${esc(r.item.n.repo)} · ${esc(r.item.n.category)}</small>`;
       tip.style.left = Math.min(e.clientX + 14, innerWidth - 280) + 'px'; tip.style.top = e.clientY + 14 + 'px';
     } else tip.style.display = 'none';
   };
@@ -738,10 +728,10 @@ svg [data-g]{cursor:pointer}
   const topOfView = () => { let best = null; for (const it of scene.items) if (it.vis && (!best || it.n.stars > best.n.stars)) best = it; return best && best.n; };
   function wrapText(t, w) { const out = []; let line = ''; for (const word of String(t).split(/\s+/)) { if ((line + ' ' + word).trim().length > w) { if (line) out.push(line); line = word; } else line = (line + ' ' + word).trim(); } if (line) out.push(line); return out; }
   function mdLines(n) {
-    const L = [['---', 'c'], ['repo: ' + n.repo, 'k'], ['count: ' + n.list.length, 'k']];
+    const L = [['---', 'c'], ['name: ' + n.name, 'k']];
     const d = wrapText(n.description, 46), cut = d.slice(0, 5);
-    cut.forEach((l, i) => L.push([(i ? '  ' : 'skills: ') + l + (i === 4 && d.length > 5 ? '…' : ''), i ? '' : 'k']));
-    L.push(['license: ' + (n.license || 'none'), 'k'], ['stars: ' + fmt(n.stars), 'k'], ['block: ' + n.category, 'k']);
+    cut.forEach((l, i) => L.push([(i ? '  ' : 'description: ') + l + (i === 4 && d.length > 5 ? '…' : ''), i ? '' : 'k']));
+    L.push(['license: ' + (n.license || 'none'), 'k'], ['repo: ' + n.repo, 'k'], ['stars: ' + fmt(n.stars), 'k'], ['block: ' + n.category, 'k']);
     if (n.sub) L.push(['topic: ' + n.sub, 'k']);
     L.push(['---', 'c']);
     return L;
@@ -751,7 +741,7 @@ svg [data-g]{cursor:pointer}
     clearInterval(typeTimer);
     if (!n) { $('md').innerHTML = '<div class="ln"><i>1</i><span>nothing in view</span></div>'; $('mdName').textContent = ''; return; }
     const lines = mdLines(n), total = lines.reduce((a, l) => a + l[0].length + 1, 0);
-    $('mdName').textContent = n.repo;
+    $('mdName').textContent = `skills/${n.name}/SKILL.md`;
     let i = animate ? 0 : total;
     const paint = () => {
       let left = i, html = '';
@@ -770,9 +760,9 @@ svg [data-g]{cursor:pointer}
     $('h7s').textContent = picked ? '● PICKED' : '● PREVIEW';
     if (!n) { $('card').innerHTML = '<div class="hint">nothing in view</div>'; return; }
     const bad = !clear(n), row = (lab, col, val, cls = '') => `<div class="crow ${cls}"><span class="lab" style="background:${col}">${lab}</span><span class="val${bad && lab === 'licence' ? ' warn' : ''}">${val}</span></div>`;
-    $('card').innerHTML = row('skills', '#e86ad7', n.list.length) + row('block', '#9e6ad9', esc(n.category)) + (n.sub ? row('topic', '#7fc29b', esc(n.sub)) : '') +
-      row('licence', '#6fa8dc', bad ? esc(n.license || 'none') + ' — check before reuse' : esc(n.license)) + row('stars', '#d96ba0', '★ ' + n.stars.toLocaleString() + '') +
-      row('updated', '#9a85ff', esc((n.updated || '').slice(0, 10) || '—')) + row('names', '#5fd0c8', esc(n.description), 'long') +
+    $('card').innerHTML = row('name', '#e86ad7', esc(n.name)) + row('block', '#9e6ad9', esc(n.category)) + (n.sub ? row('topic', '#7fc29b', esc(n.sub)) : '') +
+      row('licence', '#6fa8dc', bad ? esc(n.license || 'none') + ' — check before reuse' : esc(n.license)) + row('stars', '#d96ba0', '★ ' + n.stars.toLocaleString() + ' (repo)') +
+      row('updated', '#9a85ff', esc((n.updated || '').slice(0, 10) || '—')) + row('about', '#5fd0c8', esc(n.description), 'long') +
       row('repo', '#e86ad7', `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" id="repoLink">${esc(n.repo)} ↗</a>`);
     const a = $('repoLink'); if (a) a.onclick = () => pipe(5);
   }
@@ -791,7 +781,7 @@ svg [data-g]{cursor:pointer}
     $('h2s').textContent = cat ? `topics of ${cat}` : 'click a block';
     $('map').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pos.map(([x, y], i) => `<line x1="50" y1="50" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="${hubs[i].gi === sel ? 'on' : ''}"/>`).join('')}</svg>` +
       `<div class="cnode">${esc(cat || 'skillgalaxy')}<small>${nvVis} in view</small></div>` +
-      hubs.map((h, i) => `<div class="blk${h.gi === sel ? ' on' : ''}${h.off ? ' off' : ''}" data-g="${h.gi}" style="left:${pos[i][0].toFixed(1)}%;top:${pos[i][1].toFixed(1)}%;--bc:${PAL[h.gi % 12]}"><b>${esc(h.name)}</b><small>${h.count} repos</small></div>`).join('');
+      hubs.map((h, i) => `<div class="blk${h.gi === sel ? ' on' : ''}${h.off ? ' off' : ''}" data-g="${h.gi}" style="left:${pos[i][0].toFixed(1)}%;top:${pos[i][1].toFixed(1)}%;--bc:${PAL[h.gi % 12]}"><b>${esc(h.name)}</b><small>${h.count} skills</small></div>`).join('');
     $('map').querySelectorAll('.blk').forEach(el => { const g = +el.dataset.g; el.onclick = () => activate(g); el.onmouseenter = () => { hoverG = g; }; el.onmouseleave = () => { hoverG = -1; }; });
   }
 
@@ -821,14 +811,14 @@ svg [data-g]{cursor:pointer}
     let rows = [...m].sort((a, b) => b[1] - a[1]);
     if (rows.length > 8) rows = rows.slice(0, 7).concat([['other', rows.slice(7).reduce((a, r) => a + r[1], 0)]]);
     const k = Math.max(1, rows.length), max = Math.max(1, ...rows.map(r => r[1])), r0 = 24, C = [130, 78];
-    $('h5s').textContent = `${total} repos`;
+    $('h5s').textContent = `${total} skills`;
     const bars = rows.map(([name, c], i) => {
       const a = (-90 + i * 360 / k) * Math.PI / 180, len = 7 + 30 * Math.sqrt(c / max), cs = Math.cos(a), sn = Math.sin(a), x1 = C[0] + cs * r0, y1 = C[1] + sn * r0, x2 = C[0] + cs * (r0 + len), y2 = C[1] + sn * (r0 + len);
       const tx = C[0] + cs * (r0 + len + 6), ty = C[1] + sn * (r0 + len + 6), anchor = cs > 0.25 ? 'start' : cs < -0.25 ? 'end' : 'middle';
       return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${name === 'unclear' ? '#e65ad3' : '#d96ba0'}" stroke-width="6" stroke-linecap="butt"/><text x="${tx.toFixed(1)}" y="${(ty + 2.5).toFixed(1)}" text-anchor="${anchor}" font-size="7.5" fill="#c0abd8">${esc(name)} ${c}</text>`;
     }).join('');
     $('dial').innerHTML = `<svg class="dial" viewBox="0 0 260 156" preserveAspectRatio="xMidYMid meet" aria-label="Licences of the skills in view"><circle cx="${C[0]}" cy="${C[1]}" r="${r0 - 4}" fill="none" stroke="rgba(217,107,160,.35)" stroke-dasharray="1 3"/>${bars}` +
-      `<text id="dialNum" x="${C[0]}" y="${C[1] + 2}" text-anchor="middle" font-size="17" fill="#eee0fd">${Math.round(dShow)}</text><text x="${C[0]}" y="${C[1] + 11}" text-anchor="middle" font-size="5.5" fill="#9383a5" letter-spacing="1">REPOS</text></svg>`;
+      `<text id="dialNum" x="${C[0]}" y="${C[1] + 2}" text-anchor="middle" font-size="17" fill="#eee0fd">${Math.round(dShow)}</text><text x="${C[0]}" y="${C[1] + 11}" text-anchor="middle" font-size="5.5" fill="#9383a5" letter-spacing="1">SKILLS</text></svg>`;
     dTo = total; if (!dRun) { dRun = true; requestAnimationFrame(dStep); }
   }
 
@@ -857,7 +847,7 @@ svg [data-g]{cursor:pointer}
   }
 
   // ---- everything follows the sphere: one redraw per change ----
-  let vcQueued = false, nvVis = rootScene.items.length;
+  let vcQueued = false, nvVis = nodes.length;
   function viewChanged() {
     if (vcQueued) return; vcQueued = true;
     requestAnimationFrame(() => {

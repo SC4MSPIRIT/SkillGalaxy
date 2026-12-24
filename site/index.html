@@ -278,6 +278,23 @@ svg [data-g]{cursor:pointer}
     return makeScene(groups.map(g => ({...g, list: repos.filter(r => r.g === g)})).filter(g => g.list.length), 5e7 + cats.indexOf(c) * 1e6);
   })());
 
+  // decoration only, never hovered or clicked: the repositories are too few to draw a galaxy alone. dust: faint stars that draw the arms between the clusters, plus the small companion galaxy at the edge
+  const dust = Array.from({length: 15000}, (_, i) => {
+    const r = 0.06 + 1.2 * Math.pow(rnd(i + 7), 0.8), a = arm(i % 3, r) + gauss(i * 3 + 1) * (i % 3 ? 0.24 : 0.85);
+    return [Math.cos(a) * r, gauss(i * 3 + 2) * 0.105 * (1.45 - Math.min(1.2, r)), Math.sin(a) * r];
+  }).concat(Array.from({length: 1400}, (_, i) => {
+    const k = 0.05 + 0.09 * (i % 3 === 0);
+    return [-1.38 + gauss(i * 3 + 40001) * k, gauss(i * 3 + 40002) * 0.03, 0.42 + gauss(i * 3 + 40003) * k];
+  }));
+  let seedB = 7; const u = () => (seedB = (seedB * 48271) % 2147483647) / 2147483647; // the sine hash drew a streak through the core
+  const bell = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(TAU * u());
+  const bulge = Array.from({length: 3500}, () => [bell() * 0.11, bell() * 0.085, bell() * 0.11]);
+  // bright foreground stars around the galaxy
+  const glints = Array.from({length: 70}, (_, i) => {
+    const r = 0.25 + 1.45 * rnd(i + 501), a = TAU * rnd(i + 902);
+    return [Math.cos(a) * r, (rnd(i + 1303) - 0.5) * 0.7, Math.sin(a) * r, 0.5 + rnd(i + 1704)];
+  });
+
   // ---------- header ----------
   const repos = [...d3.rollup(skills, v => v[0].stars, s => s.repo)];
   const totalStars = d3.sum(repos, r => r[1]), licensed = skills.filter(clear).length;
@@ -371,18 +388,31 @@ svg [data-g]{cursor:pointer}
       const r = 0.08 + 1.1 * Math.pow(rnd(i + 60007), 0.85), a = arm(i % 3, r) + gauss(i * 3 + 60001) * 0.3;
       add(Math.cos(a) * r, gauss(i * 3 + 60002) * 0.11, Math.sin(a) * r, gas[i % 11 === 0 ? 2 : r < 0.55 ? 0 : i % 2 ? 1 : 3], 34 + 40 * rnd(i + 61001), 0.18, 3);
     }
+    if (!cat) dust.forEach((d, i) => add(d[0], d[1], d[2], tint({x: d[0], z: d[2]}), i % 90 ? 0.7 : 2.4, i % 90 ? 0.2 : 0.34, 1));
+    for (let c = 0; c < (cat ? 0 : 46); c++) {
+      const r = 0.22 + 0.85 * rnd(c + 90007), a0 = arm(c % 3, r) + gauss(c * 3 + 90001) * 0.12, x = Math.cos(a0) * r, z = Math.sin(a0) * r, hue = c % 3 ? [1, 0.36, 0.62] : [0.62, 0.7, 1];
+      add(x, 0, z, hue, 11, 0.09, 1);
+      for (let i = 0; i < 26; i++) add(x + gauss(c * 97 + i * 3 + 1) * 0.022, gauss(c * 97 + i * 3 + 2) * 0.02, z + gauss(c * 97 + i * 3 + 3) * 0.022, i % 4 ? hue : white, 0.9, 0.4, 1);
+    }
     const veil = [rgb('#a44bf0'), rgb('#d85ad8'), rgb('#46688c'), rgb('#3f6b70')]; // wide watery washes: violet inside, grey-teal outside
     for (let i = 0; i < (cat ? 0 : 90); i++) {
       const r = 1.3 * Math.sqrt(rnd(i + 95001)), a1 = arm(i % 3, r) + gauss(i * 3 + 95002) * 0.7;
       add(Math.cos(a1) * r, gauss(i * 3 + 95003) * 0.09, Math.sin(a1) * r, veil[r < 0.6 ? i % 2 : 2 + i % 2], 95 + 90 * rnd(i + 96001), 0.085, 3);
     }
+    for (const [x, y, z, k] of cat ? [] : glints) for (const [size, alpha, c, kind] of [[20, 0.35, glint, 3], [7, 0.55, glint, 3], [1.9, 0.95, white, 1]]) add(x, y, z, c, size * k, alpha, kind);
+    if (!cat) for (const [size, alpha, c] of [[64, 0.06, glint], [38, 0.11, glint], [20, 0.2, mid], [8, 0.7, warm]]) add(-1.38, 0, 0.42, c, size, alpha, 1); // companion core
+    if (!cat) for (const [x, y, z] of bulge) add(x, y, z, warm, 0.8, 0.2, 1);
     for (const it of scene.items) {
       if (!it.vis) { add(it.x, it.y, it.z, hidden, 0.8, 0.12, 1); continue; }
       const c = filt ? matchC : sel === it.g ? selC : tint(it), size = Math.min(4.2, 2 + 0.45 * Math.log(it.n.list.length)); // more skills, bigger dot
-      add(it.x, it.y, it.z, c, filt || sel === it.g ? size * 1.3 : size, 1, 0);
+      add(it.x, it.y, it.z, c.map(v => v * 0.65 + 0.35), filt || sel === it.g ? size * 1.3 : size, 1, 0);
       if (it.spark) sparks.push(it);
     }
     for (const it of sparks) add(it.x, it.y, it.z, white, 1.8, 0.95, 2);
+    if (!cat && !filt) for (let i = 0; i < 5200; i++) {
+      const r = 0.14 + 0.98 * Math.pow(rnd(i + 80007), 0.9), a2 = arm(i % 3, r) - 0.2 + gauss(i * 3 + 80001) * 0.13 + 0.13 * Math.sin(r * 23 + i % 3) * Math.sin(r * 9);
+      add(Math.cos(a2) * r, gauss(i * 3 + 80002) * 0.015, Math.sin(a2) * r, [0.025, 0.012, 0.045], 1.2 + 3 * rnd(i + 81001), 0.2, 1);
+    }
     starCount = a.length / 9; blobCount = blobs.length / 9;
     gl.bindBuffer(gl.ARRAY_BUFFER, blobBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(blobs), gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, starBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW);
